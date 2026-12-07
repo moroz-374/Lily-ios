@@ -18,11 +18,15 @@ workflows:
 
       - name: Build Lily IPA
         script: |
+          set -e
+          cd "$CM_BUILD_DIR"
           env -u CI zsh scripts/build-ipa.sh
 
-            - name: Package IPA as ZIP
+      - name: Package IPA as ZIP
         script: |
-          cd build
+          set -e
+          cd "$CM_BUILD_DIR/build"
+          test -s Lily.ipa
           zip -0 Lily-download.zip Lily.ipa
 
     artifacts:
