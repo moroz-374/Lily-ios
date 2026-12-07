@@ -20,5 +20,11 @@ workflows:
         script: |
           env -u CI zsh scripts/build-ipa.sh
 
+            - name: Package IPA as ZIP
+        script: |
+          cd build
+          zip -0 Lily-download.zip Lily.ipa
+
     artifacts:
       - build/Lily.ipa
+      - build/Lily-download.zip
