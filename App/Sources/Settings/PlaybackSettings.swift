@@ -21,6 +21,14 @@ struct PlaybackSettings: View {
         SettingRow(label: "Slowed and sped up", detail: "Slower and lower, or faster and higher, as a record played at another speed.", stacked: true) {
             ChoicePills(choices: [(SpeedPreset?.none, "Off"), (.slowed, "Slowed"), (.spedUp, "Sped up")], selection: $settings.value.speedPreset)
         }
+        SettingSection(title: "Network recovery") {
+            SettingRow(label: "Stream retries", detail: "Number of retries after a connection drop or a stream error when enabled.") {
+                ChoiceMenu(label: "Stream retries", choices: (0...5).map { ($0, "\($0)") }, selection: $settings.value.streamRetryCount)
+            }
+            ToggleRow(label: "Retry stream errors", detail: "Retry loading a failed stream instead of immediately moving on.", isOn: $settings.value.retryStreamErrors)
+            ToggleRow(label: "Skip failed tracks", detail: "When recovery fails, move on instead of waiting for Play.", isOn: $settings.value.skipFailedStreams)
+            ToggleRow(label: "Resume when back online", detail: "Resume a dropped track when the network returns while Lily is open.", isOn: $settings.value.resumeAfterNetworkDrop)
+        }
         SettingSection(title: "Transitions") {
             ToggleRow(
                 label: "Automix",

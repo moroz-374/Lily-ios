@@ -6,6 +6,15 @@
 	<string>$(LASTFM_API_KEY)</string>
 	<key>LastFMAPISecret</key>
 	<string>$(LASTFM_API_SECRET)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>local.lily.custom.player</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>lily-custom-player</string></array>
+		</dict>
+	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>sidestore</string>

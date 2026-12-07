@@ -134,6 +134,7 @@ extension PlayerController {
         playback.generation += 1
         playback.started = true
         playback.failures = 0
+        playback.streamRetryAttempts = 0
         playback.duration = track.seconds
         playback.requestedAt = nil
         playback.resume = nil
