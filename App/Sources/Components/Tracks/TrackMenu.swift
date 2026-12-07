@@ -10,6 +10,7 @@ struct TrackMenu: View {
         // The player says what it queued.
         Button("Play next") { app.player.playNext([track]) }
         Button("Add to queue") { app.player.addToQueue([track]) }
+        ArtistNavigationItem(track: track)
         SelectItem(track: track)
         if track.seedsRadio {
             Button("Start radio") { app.player.startRadio(from: track) }
@@ -37,6 +38,27 @@ struct PodcastLink: View {
     }
 }
 
+/// Shared by track lists, cards and the queue.
+struct ArtistNavigationItem: View {
+    let track: Track
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if !track.isEpisode {
+            if track.firstArtistId != nil {
+                Button("Go to artist") { app.openArtist(of: track) }
+            } else if let artist = track.artists.first, !artist.name.isEmpty {
+                Button("Find artist") {
+                    app.sheet = nil
+                    app.tab = .search
+                    app.navigation(for: .search).routes.removeAll()
+                    app.requestedSearch = artist.name
+                }
+            }
+        }
+    }
+}
+
 struct TrackLinks: View {
     let track: Track
 
@@ -46,8 +68,6 @@ struct TrackLinks: View {
         if track.isEpisode {
             PodcastLink(episode: track)
         } else {
-            Button("Go to artist") { app.openArtist(of: track) }
-                .disabled(track.firstArtistId == nil)
             Button("Go to album") { app.openAlbum(of: track) }
                 .disabled(track.album == nil)
         }
@@ -100,9 +120,10 @@ struct CardMenu: View {
         if card.kind != .genre {
             Button("Play") { app.play(card) }
             if let track = card.track {
-    Button("Play next") { app.player.playNext([track]) }
-    Button("Add to queue") { app.player.addToQueue([track]) }
-}
+                Button("Play next") { app.player.playNext([track]) }
+                Button("Add to queue") { app.player.addToQueue([track]) }
+                ArtistNavigationItem(track: track)
+            }
             if card.seedsRadio {
                 Button("Start radio") { app.startRadio(from: card) }
             }

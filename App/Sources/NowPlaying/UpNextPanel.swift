@@ -144,6 +144,7 @@ struct UpNextPanel: View, Equatable {
                 .disabled(current)
             Button("Remove from queue") { app.player.removeFromQueue(atOffsets: offsets([entry.id])) }
                 .disabled(current)
+            ArtistNavigationItem(track: entry.item)
             TrackDownloadItem(track: entry.item)
             LinkItems(link: entry.item.link, title: entry.item.title)
             if let artist = entry.item.artists.first { BlockItem(artist: artist) }

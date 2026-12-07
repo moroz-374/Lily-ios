@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 
 /// The session is saved as the app leaves the screen, which on a phone may be the last chance.
 @main
@@ -19,6 +20,14 @@ struct LilyApp: App {
             RootView()
                 .environment(app)
                 .cappedTypeSize()
+                .onOpenURL { url in
+                    guard url.scheme == "lily-custom-player", url.host == "now-playing" else { return }
+                    Task { @MainActor in
+                        for await restored in Observations({ app.isRestored }) where restored { break }
+                        guard !Task.isCancelled, app.player.current != nil else { return }
+                        app.sheet = .nowPlaying
+                    }
+                }
         }
         // Initial, so a background launch by Siri isn't counted as on screen
         .onChange(of: scenePhase != .background, initial: true) { app.player.downloads.setOnScreen($1) }

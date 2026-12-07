@@ -108,10 +108,14 @@ struct GridBones: View {
 
 /// `SpeedDial`'s first page and its dots.
 private struct SpeedDialBones: View {
+    @Environment(AppModel.self) private var app
+
     var body: some View {
+        let columns = min(max(app.settings.value.speedDialColumns, 2), 5)
+        let rows = min(max(app.settings.value.speedDialRows, 1), 4)
         VStack(spacing: 16) {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpeedDial.gap), count: 3), spacing: SpeedDial.gap) {
-                ForEach(0..<9, id: \.self) { _ in
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpeedDial.gap), count: columns), spacing: SpeedDial.gap) {
+                ForEach(0..<(columns * rows), id: \.self) { _ in
                     Bone(radius: SpeedDial.radius)
                         .aspectRatio(1, contentMode: .fit)
                 }

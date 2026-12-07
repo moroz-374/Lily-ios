@@ -1,6 +1,216 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Number of retries after a connection drop or a stream error when enabled." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Число повторных попыток при обрыве связи или при включённом повторе ошибок потока."
+          }
+        }
+      }
+    },
+    "Retry stream errors" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторять при ошибках потока"
+          }
+        }
+      }
+    },
+    "Retry loading a failed stream instead of immediately moving on." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить загрузку потока вместо немедленного перехода к следующему треку."
+          }
+        }
+      }
+    },
+    "Retrying the current track" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторная загрузка текущего трека"
+          }
+        }
+      }
+    },
+    "Find artist" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти исполнителя"
+          }
+        }
+      }
+    },
+    "Player Live Activity" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плеер Live Activity"
+          }
+        }
+      }
+    },
+    "Shows separate playback controls on the Lock Screen and in the Dynamic Island." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдельный плеер на экране блокировки и в Dynamic Island."
+          }
+        }
+      }
+    },
+    "Columns" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Столбцы"
+          }
+        }
+      }
+    },
+    "Rows per page" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строк на странице"
+          }
+        }
+      }
+    },
+    "Card limit" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Количество карточек"
+          }
+        }
+      }
+    },
+    "Page limit" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Количество страниц"
+          }
+        }
+      }
+    },
+    "Only tracks" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только треки"
+          }
+        }
+      }
+    },
+    "Random play tile" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карточка случайного воспроизведения"
+          }
+        }
+      }
+    },
+    "Network recovery" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление соединения"
+          }
+        }
+      }
+    },
+    "Stream retries" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторные попытки загрузки"
+          }
+        }
+      }
+    },
+    "Skip failed tracks" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропускать треки с ошибками"
+          }
+        }
+      }
+    },
+    "When recovery fails, move on instead of waiting for Play." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После неудачных попыток перейти к следующему треку."
+          }
+        }
+      }
+    },
+    "Resume when back online" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжать при восстановлении сети"
+          }
+        }
+      }
+    },
+    "Resume a dropped track when the network returns while Lily is open." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возобновить трек при восстановлении сети, пока Lily открыта."
+          }
+        }
+      }
+    },
+    "Open Lily" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Lily"
+          }
+        }
+      }
+    },
+    "Buffering…" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка…"
+          }
+        }
+      }
+    },
     "" : {
       "shouldTranslate" : false
     },

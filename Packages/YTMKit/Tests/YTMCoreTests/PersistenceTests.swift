@@ -10,6 +10,17 @@ import Testing
         #expect(read.equaliserGains == Array(repeating: 0, count: 10))
     }
 
+    @Test func customSettingsArePersistedAndValidated() throws {
+        let read = try settings(#"{"speedDialColumns": 4, "speedDialRows": 2, "speedDialItemLimit": 24, "speedDialPageLimit": 2, "speedDialTracksOnly": true, "speedDialRandomTile": false, "playerLiveActivity": true, "streamRetryCount": 5, "retryStreamErrors": true, "skipFailedStreams": false, "resumeAfterNetworkDrop": false}"#)
+        #expect(read.speedDialColumns == 4 && read.speedDialRows == 2)
+        #expect(read.speedDialItemLimit == 24 && read.speedDialPageLimit == 2)
+        #expect(read.speedDialTracksOnly && !read.speedDialRandomTile && read.playerLiveActivity)
+        #expect(read.streamRetryCount == 5 && read.retryStreamErrors && !read.skipFailedStreams && !read.resumeAfterNetworkDrop)
+        #expect(try roundTripped(read) == read)
+        let invalid = try settings(#"{"speedDialColumns": 0, "speedDialRows": 100, "speedDialItemLimit": -1, "speedDialPageLimit": 99, "streamRetryCount": -1}"#)
+        #expect(invalid == Settings())
+    }
+
     @Test func onlyAnOfferedPlayDelayIsKept() throws {
         #expect(try settings(#"{"playCountsAfter": 60, "historyPaused": true}"#).playCountsAfter == 60)
         #expect(try settings(#"{"playCountsAfter": 45}"#).playCountsAfter == 30)

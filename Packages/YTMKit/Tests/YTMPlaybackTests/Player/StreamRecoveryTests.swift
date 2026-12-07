@@ -6,6 +6,25 @@ import Testing
 
 @MainActor
 struct StreamRecoveryTests {
+    @Test func customRecoveryRetriesThenStopsWithoutSkipping() async throws {
+        let rig = await started()
+        rig.settings.value.retryStreamErrors = true
+        rig.settings.value.streamRetryCount = 1
+        rig.settings.value.skipFailedStreams = false
+        await rig.play(songs("a", "b"))
+        rig.audio.currentTime = 42
+        rig.player.handle(.failed(id: try #require(rig.playing).id, message: "Test error."))
+        #expect(rig.player.current?.id == "a")
+        #expect(rig.player.playback.streamRetryAttempts == 1)
+        #expect(rig.player.playback.failures == 0)
+        rig.player.startCurrent()
+        await rig.settle()
+        #expect(rig.audio.played.last?.from == 42)
+        await rig.soundStarts()
+        rig.player.handle(.failed(id: try #require(rig.playing).id, message: "Test error."))
+        #expect(rig.player.current?.id == "a" && !rig.player.isPlaying)
+    }
+
     @Test func aDroppedSongReopensWhereItFirstStopped() {
         var playback = PlaybackState()
         playback.started = true

@@ -8,8 +8,7 @@ struct SpeedDial: View {
 
     @State private var page: Int? = 0
 
-    private static let columns = 3
-    private static let perPage = 9
+    @Environment(AppModel.self) private var app
     /// Past a phone's width, as on iPhone Duo's inner display, a page this wide is as tall as the screen, so the next
     /// one shows beside it instead.
     static let maxPageWidth: CGFloat = 420
@@ -24,19 +23,24 @@ struct SpeedDial: View {
 
     var body: some View {
         let pageWidth = min(width, Self.maxPageWidth)
-        let cell = (pageWidth - CGFloat(Self.columns - 1) * Self.gap) / CGFloat(Self.columns)
-        let pages = Self.pages(of: cards)
-        // Every page as tall as a full one, so the dots stay put; a lone page as tall as its rows.
-        let rows = pages.count > 1 ? 3 : Self.rows(pages.first?.count ?? 0)
+        let settings = app.settings.value
+        let columns = min(max(settings.speedDialColumns, 2), 5)
+        let rowCount = min(max(settings.speedDialRows, 1), 4)
+        let perPage = columns * rowCount
+        let visible = Self.visibleCards(cards, settings: settings, perPage: perPage)
+        let cell = max(1, (pageWidth - CGFloat(columns - 1) * Self.gap) / CGFloat(columns))
+        let pages = Self.pages(of: visible, settings: settings, perPage: perPage)
+        // Every page as tall as a full one, so the dots stay put.
+        let rows = pages.count > 1 ? rowCount : Self.rows(pages.first?.count ?? 0, columns: columns)
         VStack(spacing: 16) {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 2 * Metrics.pagePadding) {
                     ForEach(pages.indices, id: \.self) { index in
                         Grid(horizontalSpacing: Self.gap, verticalSpacing: Self.gap) {
-                            ForEach(0..<Self.rows(pages[index].count), id: \.self) { row in
+                            ForEach(0..<Self.rows(pages[index].count, columns: columns), id: \.self) { row in
                                 GridRow {
-                                    ForEach(pages[index].indices.dropFirst(row * Self.columns).prefix(Self.columns), id: \.self) { slot in
-                                        tile(pages[index][slot], size: cell)
+                                    ForEach(pages[index].indices.dropFirst(row * columns).prefix(columns), id: \.self) { slot in
+                                        tile(pages[index][slot], size: cell, visible: visible)
                                     }
                                 }
                             }
@@ -55,29 +59,45 @@ struct SpeedDial: View {
             .contentMargins(.trailing, Metrics.pagePadding + width - pageWidth, for: .scrollContent)
             .scrollClipDisabled()
             if pages.count > 1 {
-                PageDots(count: pages.count, current: min(page ?? 0, pages.count - 1))
+                PageDots(count: pages.count, current: max(0, min(page ?? 0, pages.count - 1)))
             }
         }
         .padding(.bottom, 8)
         // A fresh feed starts from its first page, as the page itself starts from the top.
         .onChange(of: cards) { page = 0 }
+        .onChange(of: columns) { page = 0 }
+        .onChange(of: rowCount) { page = 0 }
+        .onChange(of: settings.speedDialItemLimit) { page = 0 }
+        .onChange(of: settings.speedDialPageLimit) { page = 0 }
+        .onChange(of: settings.speedDialTracksOnly) { page = 0 }
+        .onChange(of: settings.speedDialRandomTile) { page = 0 }
     }
 
     @ViewBuilder
-    private func tile(_ tile: Tile, size: CGFloat) -> some View {
+    private func tile(_ tile: Tile, size: CGFloat, visible: [Card]) -> some View {
         switch tile {
         case .card(let card): SpeedDialTile(card: card, size: size)
-        case .die: SpeedDialDie(cards: cards, size: size)
+        case .die: SpeedDialDie(cards: visible, size: size)
         }
     }
 
-    private static func pages(of cards: [Card]) -> [[Tile]] {
+    private static func visibleCards(_ cards: [Card], settings: Settings, perPage: Int) -> [Card] {
+        let source = settings.speedDialTracksOnly ? cards.filter { $0.track != nil } : cards
+        let items = settings.speedDialItemLimit == 0 ? source.count : min(source.count, settings.speedDialItemLimit)
+        let capacity = settings.speedDialPageLimit == 0 ? items : min(items, settings.speedDialPageLimit * perPage)
+        return Array(source.prefix(max(0, capacity)))
+    }
+
+    private static func pages(of cards: [Card], settings: Settings, perPage: Int) -> [[Tile]] {
         var tiles = cards.map(Tile.card)
-        if !tiles.isEmpty { tiles.append(.die) }
+        if settings.speedDialRandomTile, !tiles.isEmpty,
+           settings.speedDialPageLimit == 0 || tiles.count < settings.speedDialPageLimit * perPage {
+            tiles.append(.die)
+        }
         return stride(from: 0, to: tiles.count, by: perPage).map { Array(tiles[$0..<min($0 + perPage, tiles.count)]) }
     }
 
-    private static func rows(_ count: Int) -> Int {
+    private static func rows(_ count: Int, columns: Int) -> Int {
         (count + columns - 1) / columns
     }
 }

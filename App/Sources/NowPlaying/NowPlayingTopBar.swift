@@ -19,7 +19,8 @@ struct NowPlayingTopBar: View {
                 .accessibilityLabel("Close")
             Spacer()
             Menu {
-                ForEach(PlayerAction.allCases.filter { !app.playerButtons.contains($0) }, id: \.self) { item($0) }
+                ForEach(PlayerAction.allCases.filter { $0 != .goToArtist && !app.playerButtons.contains($0) }, id: \.self) { item($0) }
+                if track.isEpisode { PodcastLink(episode: track) } else { ArtistNavigationItem(track: track) }
                 TrackDownloadItem(track: track)
                 ListenedItem(episode: track)
                 SongInfoItems(track: track)
