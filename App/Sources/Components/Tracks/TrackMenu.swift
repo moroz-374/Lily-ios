@@ -99,6 +99,10 @@ struct CardMenu: View {
     var body: some View {
         if card.kind != .genre {
             Button("Play") { app.play(card) }
+            if let track = card.track {
+    Button("Play next") { app.player.playNext([track]) }
+    Button("Add to queue") { app.player.addToQueue([track]) }
+}
             if card.seedsRadio {
                 Button("Start radio") { app.startRadio(from: card) }
             }
