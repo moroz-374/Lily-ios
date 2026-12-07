@@ -1,0 +1,1127 @@
+
+Loading older messages…
+а сетку быстрого доступа из 2-3 можно увеличить до более большого количесва, 5 например. или вообще такой пункт в настройки добавить приложения
+опишу ситуацию в экраном блокировки  и dynamic island: на экране блокировки отображается трек, корректно рабоает перемотка, пауза. тоже самое в dynamic island и с панели состония. но вот пеерйти в само приложение тыкнув на название трека нельзя, он как бы нажимается, но не переносит в приложении, а на экране блокировки не рпедлагает разблокировать телефон. что то можно с этим сделать с точки зрения кодовой базы
+сколько вообще строк кода в этом проекте?
+
+Worked for 2m 5s
+1. Сетка быстрого доступа — можно сделать настраиваемой
+В файле App/Sources/Components/Cards/SpeedDial.swift сейчас жёстко прописаны два значения:
+
+private static let columns = 3
+private static let perPage = 9
+
+То есть три столбца и девять карточек на страницу.
+
+Предлагаю добавить в Настройки → Внешний вид → Навигация выбор от 2 до 5 столбцов. Настройка будет сохраняться после перезапуска Lily, а сетка — перестраиваться автоматически.
+
+Предпросмотр настройки
+
+Столбцы быстрого доступа
+
+2
+3
+4
+5
+Быстрый доступ
+Трек 1
+
+Трек 2
+
+Альбом
+
+Микс
+
+Плейлист
+
+Радио
+
+Трек 1
+
+Трек 2
+
+Альбом
+
+Микс
+
+Плейлист
+
+Радио
+
+Трек 1
+
+Трек 2
+
+Альбом
+
+Три ряда, 15 ячеек на страницу. Схематичный интерактивный пример будущей настройки.
+При пяти столбцах на одной странице поместится до 15 карточек, включая кнопку случайного воспроизведения, если она находится на этой странице.
+
+Готовая правка сетки
+Я уже подготовил изменённые файлы.
+
+Lily Speed Dial Update
+
+6 изменённых файлов · Русская локализация
+Скачать ZIP с готовыми файлами⁠
+
+Скачать Git-патч⁠
+
+Изменённый файл
+
+Назначение
+
+SpeedDial.swift
+
+Динамическая сетка
+
+AppearanceSettings.swift
+
+Новый пункт настроек
+
+Settings.swift
+
+Сохранение числа столбцов
+
+SectionBones.swift
+
+Адаптация анимации загрузки
+
+Localizable.xcstrings
+
+Русский перевод
+
+SettingsBackupTests.swift
+
+Тесты сохранения настройки
+
+Распакуй архив и замени соответствующие файлы в своём форке, сохраняя структуру папок. Предыдущую правку TrackMenu.swift это не затронет.
+
+Синтаксис Swift проверен. Полную компиляцию через Xcode и тестирование на iPhone ещё необходимо выполнить. Количество доступных песен зависит от данных главной страницы — сама правка увеличивает вместимость сетки, но не загружает дополнительные рекомендации.
+
+2. Dynamic Island и экран блокировки
+Теперь я точно понимаю твой симптом. Здесь есть три отдельных механизма:
+
+MPNowPlayingInfoCenter
+
+Название, исполнитель, обложка, длительность
+MPRemoteCommandCenter
+
+Пауза, перемотка, переключение треков
+Системная маршрутизация iOS
+
+Открытие приложения при нажатии на медиаплеер
+Первые два механизма корректно реализованы в исходниках Lily. Третьим управляет сама iOS. Документированного публичного API для перехвата нажатия на название трека в системном плеере я не нашёл. 
+
+Apple Developer Documentation
++1
+
+Но есть интересный способ обойти проблему
+В Lily уже реализована технология ActivityKit. Именно она позволяет создавать собственные Live Activities на экране блокировки и в Dynamic Island.
+
+Apple предоставляет метод widgetURL(), позволяющий назначить ссылку для открытия приложения при нажатии на такую карточку. 
+
+Apple Developer Documentation
++1
+
+Можно реализовать собственную карточку Lily:
+
+Название песни
+
+Исполнитель
+Открыть Lily
+
+Концепция собственной Live Activity
+Но прежде чем писать код, проверь уже существующую функцию Lily:
+
+Открой настройки Lily.
+
+Перейди в «Оформление».
+
+Включи «Текст на экране блокировки».
+
+Запусти музыку с синхронизированным текстом.
+
+Заблокируй iPhone и нажми на появившуюся карточку текста.
+
+Если она откроет Lily, у нас появится рабочий способ альтернативной интеграции с iOS. Если нет, возможно, конфликт подписи затрагивает и расширения WidgetKit.
+
+Эта доработка не исправит нажатие непосредственно на стандартный Now Playing, но потенциально предоставит другой способ перехода в приложение.
+
+3. Сколько строк кода в Lily?
+Я посчитал все Swift-файлы в твоём оригинальном ZIP-архиве.
+
+Строк Swift
+71 437
+Swift-файлов
+553
+Код без тестовых файлов
+50 540
+Всего файлов проекта
+603
+Распределение исходного кода
+
+Основные библиотеки
+
+33 607
+
+Тесты
+
+20 897
+
+Интерфейс приложения
+
+16 653
+
+Виджеты
+
+280
+
+Дополнительно в проекте 61 197 строк файлов локализации. В подсчёт Swift включены комментарии и пустые строки; без пустых строк получается 64 754.
+
+Для настолько молодого проекта Lily имеет довольно серьёзную кодовую базу, особенно учитывая собственный музыкальный движок на AVAudioEngine и большое количество тестов.
+
+Я бы сейчас развивал собственный форк Lily по трём направлениям: удобство интерфейса, стабильность воспроизведения и альтернативная интеграция с Dynamic Island. Первую доработку с настраиваемой сеткой я уже подготовил.
+
+я локально не буду делать форк, все через github будем делать. скажи что куда вставлять, давай еще попробуем сразу реализовать свою эту карточку lily
+
+Worked for 5m 21s
+Сделаем всё через GitHub. Я проверил твой форк Lily: сетка пока остаётся стандартной, а наш workflow custom-build.yml уже присутствует. 
+
+GitHub
++1
+
+Я подготовил обновление 12 файлов, но вручную менять каждый из них не придётся. Сделаем один дополнительный GitHub Actions workflow, который внесёт все правки в исходники.
+
+1. Что добавляем
+Настройки → Оформление
+Карточка плеера на экране блокировки
+
+Нажми на карточку Lily, чтобы открыть плеер.
+
+Столбцы быстрого доступа
+
+2
+3
+4
+5
+Быстрый доступ
+
+Трек 1
+
+Трек 2
+
+Трек 3
+
+Трек 4
+
+Трек 5
+
+Трек 6
+
+Трек 7
+
+Трек 8
+
+Трек 9
+
+Трек 10
+
+Трек 11
+
+Трек 12
+
+Интерактивный пример будущих настроек.
+А собственная карточка Lily будет выглядеть примерно так:
+
+14:25
+LILY
+
+Любимый цвет
+
+Noize MC
+Открыть Lily
+
+Любимый цвет
+
+Noize MC
+Схематичный пример: новая Live Activity и стандартный медиаплеер iOS.
+2. Создаём файл с обновлением
+Открой эту ссылку:
+
+Создать новый файл в твоём репозитории GitHub
+
+В поле Name your file... вставь:
+
+.github/workflows/apply-lily-ui.yml
+
+Теперь открой подготовленный мной файл:
+
+apply-lily-ui.yml
+
+Готовый workflow со всеми изменениями
+369 добавленных строк, 30 удалённых в исходниках Lily
+Открыть код в текстовом формате⁠
+
+Скачать YAML⁠
+
+Скопируй всё содержимое файла и вставь в редактор GitHub. Нажми Commit changes и сохрани в ветку main.
+
+Старый custom-build.yml не трогай.
+
+3. Применяем изменения
+Перейди в Actions твоего репозитория.
+
+В списке появится новый workflow:
+
+All workflows
+
+CI
+
+CodeQL
+
+Build custom Lily IPA
+
+Apply Lily UI and player changes
+
+Run workflow
+
+Branch: main
+
+Commit the changes to main
+
+Обязательно поставь галочку для применения изменений.
+Run workflow
+
+Если не поставить галочку, workflow только проверит возможность применения изменений, ничего не записывая в репозиторий.
+
+Если поставить — он проверит патч и создаст один коммит с изменёнными файлами. При конфликте с текущими исходниками он остановится без перезаписи файлов.
+
+4. Собираем обновлённый Lily
+После успешного применения изменений запусти наш предыдущий workflow:
+
+Actions → Build custom Lily IPA → Run workflow → main.
+
+Затем скачай артефакт Lily-custom-IPA, распакуй и установи через Feather. При подписи не удаляй расширения приложения — они необходимы для Live Activity.
+
+5. Как именно работает исправление карточки
+Я добавил собственную URL-схему Lily:
+
+lily-custom://now-playing
+В Live Activity используется официальный метод Apple:
+
+.widgetURL(Self.playerURL)
+
+А в самом приложении добавлен обработчик .onOpenURL, открывающий экран текущего воспроизведения.
+
+Apple специально предусматривает этот механизм для перехода из Live Activity и Dynamic Island в нужный экран приложения. 
+
+Apple Developer Documentation
++2
+
+Изменения не отключают защиту экрана блокировки: разблокировкой по-прежнему управляет iOS.
+
+Какие файлы изменяются
+Файл
+
+Изменение
+
+SpeedDial.swift
+
+Сетка от 2 до 5 столбцов
+
+AppearanceSettings.swift
+
+Две новые настройки
+
+Settings.swift
+
+Сохранение настроек
+
+SectionBones.swift
+
+Адаптация экрана загрузки
+
+AppModel+LyricActivity.swift
+
+Управление карточкой
+
+AppModel+Widget.swift
+
+Обновление карточки
+
+LyricActivity.swift
+
+Дополнительные данные
+
+LyricActivityWidget.swift
+
+Интерфейс карточки
+
+LilyApp.swift
+
+Открытие экрана плеера
+
+Info.plist
+
+Регистрация URL-схемы
+
+Localizable.xcstrings
+
+Переводы на 10 языков
+
+SettingsBackupTests.swift
+
+Дополнительные тесты
+
+Предыдущую правку очереди в TrackMenu.swift я не затрагивал.
+
+6. Что уже проверено
+Синтаксис изменённых Swift-файлов
+Корректность YAML workflow
+Применение патча к оригинальным исходникам
+Корректность Info.plist
+Локализация
+Сохранение предыдущей правки очереди
+Полная компиляция Xcode
+
+Проверка Live Activity на iPhone
+
+На всякий случай оставляю архив всех изменённых исходников⁠ и обычный Git-патч⁠.
+
+Важный момент: новая карточка — экспериментальный обход проблемы Now Playing. Если iOS из-за твоего профиля подписи блокирует работу WidgetKit или маршрутизацию Live Activity, она тоже может не сработать. Но теперь мы проверим принципиально другой механизм на уровне исходного кода, не покупая очередной сертификат.
+
+
+apply-lily-ui.yml
+Code
+
+apply-lily-ui.txt
+Document
+
+
+
+
+name: Apply Lily UI and player changes
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_changes:
+        description: "Commit the changes to main (unchecked = preview only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: github.event.repository.fork == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Apply and inspect source patch
+        env:
+          COMMIT_CHANGES: ${{ inputs.commit_changes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/lily-ui.patch" <<'LILY_PATCH_EOF'
+          diff --git a/App/Info.plist b/App/Info.plist
+          index c0bca785c1ee9169a0353d8378f952ac8bb50cb3..aeed96281c3b548b452e7d12bf232114d29b5954 100644
+          --- a/App/Info.plist
+          +++ b/App/Info.plist
+          @@ -6,6 +6,19 @@
+           	<string>$(LASTFM_API_KEY)</string>
+           	<key>LastFMAPISecret</key>
+           	<string>$(LASTFM_API_SECRET)</string>
+          +	<key>CFBundleURLTypes</key>
+          +	<array>
+          +		<dict>
+          +			<key>CFBundleTypeRole</key>
+          +			<string>Editor</string>
+          +			<key>CFBundleURLName</key>
+          +			<string>local.lily.ios.custom.player</string>
+          +			<key>CFBundleURLSchemes</key>
+          +			<array>
+          +				<string>lily-custom</string>
+          +			</array>
+          +		</dict>
+          +	</array>
+           	<key>LSApplicationQueriesSchemes</key>
+           	<array>
+           		<string>sidestore</string>
+          diff --git a/App/Localizable.xcstrings b/App/Localizable.xcstrings
+          index 15a83a658c53ece25bfb03ed897245ef023839f6..9fd30feb9a0488c6993d787998ffeaf5e96da63d 100644
+          --- a/App/Localizable.xcstrings
+          +++ b/App/Localizable.xcstrings
+          @@ -29711,6 +29711,70 @@
+                   }
+                 }
+               },
+          +    "Open Lily" : {
+          +      "localizations" : {
+          +        "de" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Lily öffnen"
+          +          }
+          +        },
+          +        "es" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Abrir Lily"
+          +          }
+          +        },
+          +        "fr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Ouvrir Lily"
+          +          }
+          +        },
+          +        "it" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Apri Lily"
+          +          }
+          +        },
+          +        "ja" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Lilyを開く"
+          +          }
+          +        },
+          +        "ko" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Lily 열기"
+          +          }
+          +        },
+          +        "pt" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Abrir Lily"
+          +          }
+          +        },
+          +        "ru" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Открыть Lily"
+          +          }
+          +        },
+          +        "tr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Lily’yi aç"
+          +          }
+          +        },
+          +        "zh-Hans" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "打开 Lily"
+          +          }
+          +        }
+          +      }
+          +    },
+               "Open Now Playing" : {
+                 "localizations" : {
+                   "de" : {
+          @@ -32342,6 +32406,70 @@
+                   }
+                 }
+               },
+          +    "Player card on the Lock Screen" : {
+          +      "localizations" : {
+          +        "de" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Player-Karte auf dem Sperrbildschirm"
+          +          }
+          +        },
+          +        "es" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Tarjeta del reproductor en la pantalla de bloqueo"
+          +          }
+          +        },
+          +        "fr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Carte du lecteur sur l’écran verrouillé"
+          +          }
+          +        },
+          +        "it" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Scheda del lettore sulla schermata di blocco"
+          +          }
+          +        },
+          +        "ja" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "ロック画面のプレーヤーカード"
+          +          }
+          +        },
+          +        "ko" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "잠금 화면 플레이어 카드"
+          +          }
+          +        },
+          +        "pt" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Cartão do leitor no ecrã bloqueado"
+          +          }
+          +        },
+          +        "ru" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Карточка плеера на экране блокировки"
+          +          }
+          +        },
+          +        "tr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Kilit ekranında oynatıcı kartı"
+          +          }
+          +        },
+          +        "zh-Hans" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "锁定屏幕上的播放器卡片"
+          +          }
+          +        }
+          +      }
+          +    },
+               "Playing for this song" : {
+                 "localizations" : {
+                   "de" : {
+          @@ -45823,6 +45951,70 @@
+                   }
+                 }
+               },
+          +    "Speed dial columns" : {
+          +      "localizations" : {
+          +        "de" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Spalten im Schnellzugriff"
+          +          }
+          +        },
+          +        "es" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Columnas de acceso rápido"
+          +          }
+          +        },
+          +        "fr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Colonnes de l’accès rapide"
+          +          }
+          +        },
+          +        "it" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Colonne di accesso rapido"
+          +          }
+          +        },
+          +        "ja" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "クイックアクセスの列数"
+          +          }
+          +        },
+          +        "ko" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "빠른 접근 열 수"
+          +          }
+          +        },
+          +        "pt" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Colunas do acesso rápido"
+          +          }
+          +        },
+          +        "ru" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Столбцы быстрого доступа"
+          +          }
+          +        },
+          +        "tr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Hızlı erişim sütunları"
+          +          }
+          +        },
+          +        "zh-Hans" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "快速访问列数"
+          +          }
+          +        }
+          +      }
+          +    },
+               "Speed dial" : {
+                 "extractionState" : "manual",
+                 "localizations" : {
+          @@ -47856,6 +48048,70 @@
+                   }
+                 }
+               },
+          +    "Tap the Lily card to open the player." : {
+          +      "localizations" : {
+          +        "de" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Tippe auf die Lily-Karte, um den Player zu öffnen."
+          +          }
+          +        },
+          +        "es" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Toca la tarjeta de Lily para abrir el reproductor."
+          +          }
+          +        },
+          +        "fr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Touchez la carte Lily pour ouvrir le lecteur."
+          +          }
+          +        },
+          +        "it" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Tocca la scheda Lily per aprire il lettore."
+          +          }
+          +        },
+          +        "ja" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Lilyのカードをタップしてプレーヤーを開きます。"
+          +          }
+          +        },
+          +        "ko" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Lily 카드를 탭하여 플레이어를 엽니다."
+          +          }
+          +        },
+          +        "pt" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Toque no cartão Lily para abrir o leitor."
+          +          }
+          +        },
+          +        "ru" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Нажми на карточку Lily, чтобы открыть плеер."
+          +          }
+          +        },
+          +        "tr" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "Oynatıcıyı açmak için Lily kartına dokun."
+          +          }
+          +        },
+          +        "zh-Hans" : {
+          +          "stringUnit" : {
+          +            "state" : "translated",
+          +            "value" : "轻点 Lily 卡片以打开播放器。"
+          +          }
+          +        }
+          +      }
+          +    },
+               "Teal" : {
+                 "localizations" : {
+                   "de" : {
+          diff --git a/App/Sources/AppModel+LyricActivity.swift b/App/Sources/AppModel+LyricActivity.swift
+          index 3efcdb4359c06b1a10ddd8e3edddfb66fe3444e7..1d06243ae4be2029124a56fc70e9e0f3c0abbfca 100644
+          --- a/App/Sources/AppModel+LyricActivity.swift
+          +++ b/App/Sources/AppModel+LyricActivity.swift
+          @@ -28,7 +28,9 @@ extension AppModel {
+                       if phase == .dismissed { lyricFeed.dismissed = true }
+                       endLyricActivity()
+                   }
+          -        let wanted = settings.value.lyricsOnLockScreen
+          +        let showLyrics = settings.value.lyricsOnLockScreen
+          +        let showPlayer = settings.value.playerActivityOnLockScreen
+          +        let wanted = showLyrics || showPlayer
+                   if !wanted { lyricFeed.dismissed = false }
+                   if player.isPlaying { lyricFeed.idle = nil } else if lyricFeed.idle == nil { lyricFeed.idle = .now }
+                   // Kept through a short pause, as only the foreground can start another
+          @@ -36,14 +38,16 @@ extension AppModel {
+                   guard wanted, !lyricFeed.dismissed, let song = widgetShown, ends.map({ $0 > .now }) ?? true else {
+                       return endLyricActivity()
+                   }
+          -        let lyrics: Lyrics? = if case .loaded(let found) = player.lyrics, found.isSynced { found } else { nil }
+          +        let lyrics: Lyrics? = if showLyrics, case .loaded(let found) = player.lyrics, found.isSynced { found } else { nil }
+                   let (offset, speed) = (player.lyricsPick.seconds, player.playbackSpeed)
+                   let timing = song.timing
+                   // From the widget's span, which already holds a seek the engine's clock hasn't caught up with
+                   let at = timing.map { min($0.paused ?? .now, $0.end).timeIntervalSince($0.start) * speed } ?? player.currentTime
+                   let index = lyrics?.lineIndex(at: at, offset: offset)
+                   let line = index.flatMap { lyrics?.lines[$0] }.flatMap { Lyrics.isBreak($0) ? nil : $0 }
+          -        let state = LyricActivity.ContentState(title: song.title, artist: song.artist, line: line)
+          +        let state = LyricActivity.ContentState(
+          +            title: song.title, artist: song.artist, line: line, opensPlayer: showPlayer, isPlaying: song.isPlaying
+          +        )
+                   var next: Date?
+                   if let lyrics, let timing, timing.paused == nil {
+                       let upcoming = index.map { $0 + 1 } ?? 0
+          @@ -80,7 +84,7 @@ extension AppModel {
+                       lyricFeed.activity = started
+                   }
+                   (lyricFeed.shown, lyricFeed.stale) = (state, stale)
+          -        if !player.feedsLyrics { player.feedsLyrics = true }
+          +        if player.feedsLyrics != showLyrics { player.feedsLyrics = showLyrics }
+                   guard let wake = next ?? ends else { return }
+                   // A floor, so two lines at one start can't spin
+                   lyricFeed.tick = Task { [weak self] in
+          diff --git a/App/Sources/AppModel+Widget.swift b/App/Sources/AppModel+Widget.swift
+          index 23f7dabef4ad30e00762713730ea60a31012e537..8f84615838c610016b9ceceddc1aabbed1ca11f6 100644
+          --- a/App/Sources/AppModel+Widget.swift
+          +++ b/App/Sources/AppModel+Widget.swift
+          @@ -13,7 +13,8 @@ extension AppModel {
+                       // Presentations so a song shown again, as on repeat, starts its bar again
+                       return (
+                           player.current, player.presentations, player.isPlaying, player.isBuffering, player.duration, player.lastSeek,
+          -                player.playbackSpeed, player.lyrics, player.lyricsPick, self.settings.value.lyricsOnLockScreen
+          +                player.playbackSpeed, player.lyrics, player.lyricsPick, self.settings.value.lyricsOnLockScreen,
+          +                self.settings.value.playerActivityOnLockScreen
+                       )
+                   }
+                   for await _ in changes {
+          diff --git a/App/Sources/Components/Cards/SpeedDial.swift b/App/Sources/Components/Cards/SpeedDial.swift
+          index 29d90693bdf92fc085d7a3479e300e1cd8876a07..dfdec7fd6e17bd6b42ce3520d764f8d50dbfc5ad 100644
+          --- a/App/Sources/Components/Cards/SpeedDial.swift
+          +++ b/App/Sources/Components/Cards/SpeedDial.swift
+          @@ -6,10 +6,12 @@ struct SpeedDial: View {
+               /// The page's width inside its padding.
+               let width: CGFloat
+           
+          +    @Environment(AppModel.self) private var app
+               @State private var page: Int? = 0
+           
+          -    private static let columns = 3
+          -    private static let perPage = 9
+          +    static let rowCount = 3
+          +    private var columns: Int { min(5, max(2, app.settings.value.speedDialColumns)) }
+          +    private var perPage: Int { columns * Self.rowCount }
+               /// Past a phone's width, as on iPhone Duo's inner display, a page this wide is as tall as the screen, so the next
+               /// one shows beside it instead.
+               static let maxPageWidth: CGFloat = 420
+          @@ -24,18 +26,18 @@ struct SpeedDial: View {
+           
+               var body: some View {
+                   let pageWidth = min(width, Self.maxPageWidth)
+          -        let cell = (pageWidth - CGFloat(Self.columns - 1) * Self.gap) / CGFloat(Self.columns)
+          -        let pages = Self.pages(of: cards)
+          +        let cell = (pageWidth - CGFloat(columns - 1) * Self.gap) / CGFloat(columns)
+          +        let pages = makePages(of: cards)
+                   // Every page as tall as a full one, so the dots stay put; a lone page as tall as its rows.
+          -        let rows = pages.count > 1 ? 3 : Self.rows(pages.first?.count ?? 0)
+          +        let rows = pages.count > 1 ? Self.rowCount : rowCount(for: pages.first?.count ?? 0)
+                   VStack(spacing: 16) {
+                       ScrollView(.horizontal) {
+                           LazyHStack(alignment: .top, spacing: 2 * Metrics.pagePadding) {
+                               ForEach(pages.indices, id: \.self) { index in
+                                   Grid(horizontalSpacing: Self.gap, verticalSpacing: Self.gap) {
+          -                            ForEach(0..<Self.rows(pages[index].count), id: \.self) { row in
+          +                            ForEach(0..<rowCount(for: pages[index].count), id: \.self) { row in
+                                           GridRow {
+          -                                    ForEach(pages[index].indices.dropFirst(row * Self.columns).prefix(Self.columns), id: \.self) { slot in
+          +                                    ForEach(pages[index].indices.dropFirst(row * columns).prefix(columns), id: \.self) { slot in
+                                                   tile(pages[index][slot], size: cell)
+                                               }
+                                           }
+          @@ -61,6 +63,7 @@ struct SpeedDial: View {
+                   .padding(.bottom, 8)
+                   // A fresh feed starts from its first page, as the page itself starts from the top.
+                   .onChange(of: cards) { page = 0 }
+          +        .onChange(of: columns) { page = 0 }
+               }
+           
+               @ViewBuilder
+          @@ -71,13 +74,13 @@ struct SpeedDial: View {
+                   }
+               }
+           
+          -    private static func pages(of cards: [Card]) -> [[Tile]] {
+          +    private func makePages(of cards: [Card]) -> [[Tile]] {
+                   var tiles = cards.map(Tile.card)
+                   if !tiles.isEmpty { tiles.append(.die) }
+                   return stride(from: 0, to: tiles.count, by: perPage).map { Array(tiles[$0..<min($0 + perPage, tiles.count)]) }
+               }
+           
+          -    private static func rows(_ count: Int) -> Int {
+          +    private func rowCount(for count: Int) -> Int {
+                   (count + columns - 1) / columns
+               }
+           }
+          @@ -105,18 +108,18 @@ private struct SpeedDialTile: View {
+                           )
+                           HStack(spacing: 2) {
+                               Text(card.title)
+          -                        .scaledFont(13, weight: .semibold)
+          +                        .scaledFont(size < 90 ? 11 : 13, weight: .semibold)
+                                   .foregroundStyle(theme.onColour)
+                                   .lineLimit(1)
+                                   .frame(maxWidth: .infinity, alignment: .leading)
+                               if card.route != nil {
+          -                        IconView(icon: .chevron, size: 16, colour: theme.onColour)
+          +                        IconView(icon: .chevron, size: size < 90 ? 11 : 16, colour: theme.onColour)
+                               }
+                           }
+          -                .padding(.leading, 8)
+          -                .padding(.trailing, 4)
+          -                .padding(.bottom, 6)
+          -                .padding(.top, 8)
+          +                .padding(.leading, size < 90 ? 4 : 8)
+          +                .padding(.trailing, size < 90 ? 2 : 4)
+          +                .padding(.bottom, size < 90 ? 3 : 6)
+          +                .padding(.top, size < 90 ? 4 : 8)
+                           // On the title, not the tile, so the strip grows with the text
+                           .background(Self.shade)
+                       }
+          diff --git a/App/Sources/Components/SectionBones.swift b/App/Sources/Components/SectionBones.swift
+          index 63ab2497dd54a551d2d824846b387658a7964aa8..568b245359b055b7c15a73c3ca76ede4f0b54d87 100644
+          --- a/App/Sources/Components/SectionBones.swift
+          +++ b/App/Sources/Components/SectionBones.swift
+          @@ -108,10 +108,13 @@ struct GridBones: View {
+           
+           /// `SpeedDial`'s first page and its dots.
+           private struct SpeedDialBones: View {
+          +    @Environment(AppModel.self) private var app
+          +
+               var body: some View {
+          +        let columns = min(5, max(2, app.settings.value.speedDialColumns))
+                   VStack(spacing: 16) {
+          -            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpeedDial.gap), count: 3), spacing: SpeedDial.gap) {
+          -                ForEach(0..<9, id: \.self) { _ in
+          +            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SpeedDial.gap), count: columns), spacing: SpeedDial.gap) {
+          +                ForEach(0..<(columns * SpeedDial.rowCount), id: \.self) { _ in
+                               Bone(radius: SpeedDial.radius)
+                                   .aspectRatio(1, contentMode: .fit)
+                           }
+          diff --git a/App/Sources/LilyApp.swift b/App/Sources/LilyApp.swift
+          index 1eed782140ebaefb2a5bac840d875e54d9594b55..4c375935483ae88c0be7910cd5199d787561d98a 100644
+          --- a/App/Sources/LilyApp.swift
+          +++ b/App/Sources/LilyApp.swift
+          @@ -1,3 +1,4 @@
+          +import Observation
+           import SwiftUI
+           
+           /// The session is saved as the app leaves the screen, which on a phone may be the last chance.
+          @@ -19,6 +20,14 @@ struct LilyApp: App {
+                       RootView()
+                           .environment(app)
+                           .cappedTypeSize()
+          +                .onOpenURL { url in
+          +                    guard url.scheme == "lily-custom", url.host == "now-playing" else { return }
+          +                    Task { [app] in
+          +                        for await restored in Observations({ app.isRestored }) where restored { break }
+          +                        guard !Task.isCancelled, app.player.current != nil else { return }
+          +                        app.sheet = .nowPlaying
+          +                    }
+          +                }
+                   }
+                   // Initial, so a background launch by Siri isn't counted as on screen
+                   .onChange(of: scenePhase != .background, initial: true) { app.player.downloads.setOnScreen($1) }
+          diff --git a/App/Sources/Settings/AppearanceSettings.swift b/App/Sources/Settings/AppearanceSettings.swift
+          index 534591ad8e10dfa0517a6de5ded4b970cadd2b8e..efeee8bf5357c1a00e4e154e59c02d4f379a4434 100644
+          --- a/App/Sources/Settings/AppearanceSettings.swift
+          +++ b/App/Sources/Settings/AppearanceSettings.swift
+          @@ -47,6 +47,11 @@ struct AppearanceSettings: View {
+                           detail: "The line being sung, on the Lock Screen and in the Dynamic Island. Starts as you play a song in Lily, and loads lyrics outside Low Data Mode.",
+                           isOn: $settings.value.lyricsOnLockScreen
+                       )
+          +            ToggleRow(
+          +                label: "Player card on the Lock Screen",
+          +                detail: "Tap the Lily card to open the player.",
+          +                isOn: $settings.value.playerActivityOnLockScreen
+          +            )
+                       if app.hasHinge {
+                           ToggleRow(
+                               label: "Fold to scrub",
+          @@ -56,6 +61,9 @@ struct AppearanceSettings: View {
+                       }
+                   }
+                   SettingSection(title: "Browsing") {
+          +            SettingRow(label: "Speed dial columns", stacked: true) {
+          +                ChoicePills(choices: [(2, "2"), (3, "3"), (4, "4"), (5, "5")], selection: $settings.value.speedDialColumns)
+          +            }
+                       swipeRow("Swipe right on a song", detail: "Not from the screen's edge, which goes back.", $settings.value.swipeRight)
+                       swipeRow("Swipe left on a song", $settings.value.swipeLeft)
+                       ToggleRow(
+          diff --git a/App/Sources/Widget/LyricActivity.swift b/App/Sources/Widget/LyricActivity.swift
+          index cf5f1b78303a42b143b8dfbe7581322c003258ad..4272274b85a59770e92628c0901bd4f151b2bbf7 100644
+          --- a/App/Sources/Widget/LyricActivity.swift
+          +++ b/App/Sources/Widget/LyricActivity.swift
+          @@ -7,5 +7,8 @@ nonisolated struct LyricActivity: ActivityAttributes {
+                   var artist: String
+                   /// Nil before the first line, in a break, or without timed lyrics
+                   var line: String?
+          +        // Optional for activities created by an older version of the app.
+          +        var opensPlayer: Bool?
+          +        var isPlaying: Bool?
+               }
+           }
+          diff --git a/Packages/YTMKit/Sources/YTMCore/Persistence/Settings.swift b/Packages/YTMKit/Sources/YTMCore/Persistence/Settings.swift
+          index 26767c2c847312a324e33f2205a0d2d994243f11..10126d19e4f39a8f3bc347e79daab6bc8c3b0f85 100644
+          --- a/Packages/YTMKit/Sources/YTMCore/Persistence/Settings.swift
+          +++ b/Packages/YTMKit/Sources/YTMCore/Persistence/Settings.swift
+          @@ -78,6 +78,8 @@ public struct Settings: Codable, Equatable, Sendable {
+               public var playerButtons: Set<PlayerAction> = [.sleepTimer, .airPlay, .lyrics, .upNext]
+               public var look: Look = .black
+               public var accent: Accent = .lily
+          +    /// Number of columns on each Speed Dial page.
+          +    public var speedDialColumns = 3
+               /// Off metered networks, as downloads, since each clip is several MB.
+               public var animatedArt: AnimatedArt = .wifi
+               /// Each lyric line's translation, beneath it or in its place
+          @@ -86,6 +88,8 @@ public struct Settings: Codable, Equatable, Sendable {
+               public var lyricsRomanisation = false
+               /// The line being sung as a Live Activity on the lock screen and in the Dynamic Island
+               public var lyricsOnLockScreen = false
+          +    /// A Live Activity that opens the player without tapping the system media card.
+          +    public var playerActivityOnLockScreen = false
+               /// The account has been served Premium formats, so songs without them (music videos) never mark it as not Premium.
+               public var premiumAccount = false
+               /// The account was taken as without Premium: songs start on the free stream while a background check confirms it.
+          @@ -341,6 +345,7 @@ public struct Settings: Codable, Equatable, Sendable {
+                   }
+                   file.read(&look, .look)
+                   file.read(&accent, .accent)
+          +        file.read(&speedDialColumns, .speedDialColumns) { (2...5).contains($0) }
+                   file.read(&animatedArt, .animatedArt)
+                   file.read(&lyricsTranslation, .lyricsTranslation)
+                   // Older versions kept it as on or off, on being under each line
+          @@ -349,6 +354,7 @@ public struct Settings: Codable, Equatable, Sendable {
+                   }
+                   file.read(&lyricsRomanisation, .lyricsRomanisation)
+                   file.read(&lyricsOnLockScreen, .lyricsOnLockScreen)
+          +        file.read(&playerActivityOnLockScreen, .playerActivityOnLockScreen)
+                   file.read(&premiumAccount, .premiumAccount)
+                   file.read(&noPremium, .noPremium)
+                   file.read(&downloadQuality, .downloadQuality)
+          diff --git a/Packages/YTMKit/Tests/YTMCoreTests/SettingsBackupTests.swift b/Packages/YTMKit/Tests/YTMCoreTests/SettingsBackupTests.swift
+          index 1a4cf7065afcde1b471e0ddee1a288fb5ffcce75..7b612ce4f9f5a7e972807cc6c3658571742f198b 100644
+          --- a/Packages/YTMKit/Tests/YTMCoreTests/SettingsBackupTests.swift
+          +++ b/Packages/YTMKit/Tests/YTMCoreTests/SettingsBackupTests.swift
+          @@ -17,6 +17,8 @@ import Testing
+               @Test func carriesThePreferences() throws {
+                   var settings = Settings()
+                   settings.look = .dark
+          +        settings.speedDialColumns = 5
+          +        settings.playerActivityOnLockScreen = true
+                   settings.speed = 1.2
+                   settings.equaliserGains[0] = 6
+                   settings.blockedArtists = [ArtistRef(id: "UC1", name: "Currents")]
+          @@ -34,6 +36,13 @@ import Testing
+                   #expect(try roundTrip(settings) == preferences, "the player's state stays behind")
+               }
+           
+          +    @Test func speedDialColumnsUsesDefaultForOlderOrInvalidSettings() throws {
+          +        let decoder = JSONDecoder()
+          +        #expect(try decoder.decode(Settings.self, from: Data("{}".utf8)).speedDialColumns == 3)
+          +        #expect(try decoder.decode(Settings.self, from: Data(#"{"speedDialColumns":8}"#.utf8)).speedDialColumns == 3)
+          +        #expect(try decoder.decode(Settings.self, from: Data(#"{"speedDialColumns":2}"#.utf8)).speedDialColumns == 2)
+          +    }
+          +
+               @Test func leavesThisPhonesSessionOut() throws {
+                   var settings = Settings()
+                   settings.account = account
+          diff --git a/Widget/LyricActivityWidget.swift b/Widget/LyricActivityWidget.swift
+          index c98ae1e3305c0e2c652213aef9b792abcf215d2c..99a089c10508c74dab32d0cd58b108590a5c79ac 100644
+          --- a/Widget/LyricActivityWidget.swift
+          +++ b/Widget/LyricActivityWidget.swift
+          @@ -3,9 +3,13 @@ import SwiftUI
+           import WidgetKit
+           
+           struct LyricActivityWidget: Widget {
+          +    private static let playerURL = URL(string: "lily-custom://now-playing")
+          +
+               var body: some WidgetConfiguration {
+                   ActivityConfiguration(for: LyricActivity.self) { context in
+          -            SungLine(state: context.state, stale: context.isStale).padding()
+          +            SungLine(state: context.state, stale: context.isStale)
+          +                .padding()
+          +                .widgetURL(context.state.opensPlayer == true ? Self.playerURL : nil)
+                   } dynamicIsland: { context in
+                       DynamicIsland {
+                           DynamicIslandExpandedRegion(.bottom) {
+          @@ -14,10 +18,20 @@ struct LyricActivityWidget: Widget {
+                       } compactLeading: {
+                           Image(systemName: "music.note").accessibilityHidden(true)
+                       } compactTrailing: {
+          -                Image(systemName: "quote.bubble").accessibilityHidden(true)
+          +                if context.state.opensPlayer == true {
+          +                    Image(systemName: context.isStale ? "music.note" : (context.state.isPlaying == true ? "waveform" : "pause.fill"))
+          +                        .accessibilityHidden(true)
+          +                } else {
+          +                    Image(systemName: "quote.bubble").accessibilityHidden(true)
+          +                }
+                       } minimal: {
+          -                Image(systemName: "music.note").accessibilityLabel("Lyrics")
+          +                if context.state.opensPlayer == true {
+          +                    Image(systemName: "music.note").accessibilityLabel("Open Lily")
+          +                } else {
+          +                    Image(systemName: "music.note").accessibilityLabel("Lyrics")
+          +                }
+                       }
+          +            .widgetURL(context.state.opensPlayer == true ? Self.playerURL : nil)
+                   }
+               }
+           }
+          @@ -35,11 +49,21 @@ private struct SungLine: View {
+                       }
+                       .lineLimit(1)
+                       let line = stale ? nil : state.line
+          -            Text(line ?? "♪")
+          -                .font(.title3.weight(.bold))
+          -                .lineLimit(2)
+          -                .contentTransition(.opacity)
+          -                .accessibilityHidden(line == nil)
+          +            if let line {
+          +                Text(line)
+          +                    .font(.title3.weight(.bold))
+          +                    .lineLimit(2)
+          +                    .contentTransition(.opacity)
+          +            } else if state.opensPlayer != true {
+          +                Text("♪")
+          +                    .font(.title3.weight(.bold))
+          +                    .accessibilityHidden(true)
+          +            }
+          +            if state.opensPlayer == true {
+          +                Label("Open Lily", systemImage: "arrow.up.right")
+          +                    .font(.caption.weight(.semibold))
+          +                    .foregroundStyle(.secondary)
+          +            }
+                   }
+                   .frame(maxWidth: .infinity, alignment: .leading)
+               }
+          LILY_PATCH_EOF
+          if git apply --reverse --check "$RUNNER_TEMP/lily-ui.patch" 2>/dev/null; then
+            echo "These exact changes are already applied. Nothing to do."
+            exit 0
+          fi
+          git apply --check "$RUNNER_TEMP/lily-ui.patch"
+          git apply "$RUNNER_TEMP/lily-ui.patch"
+          git diff --check
+          git diff --stat
+          git diff --name-only
+          if [[ "$COMMIT_CHANGES" != "true" ]]; then
+            echo "Preview only: nothing was committed or pushed."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --update
+          git commit -m 'Add configurable Speed Dial and player Live Activity'
+          git push origin HEAD:refs/heads/main
