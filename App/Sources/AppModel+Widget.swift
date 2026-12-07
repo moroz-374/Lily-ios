@@ -13,7 +13,7 @@ extension AppModel {
             // Presentations so a song shown again, as on repeat, starts its bar again
             return (
                 player.current, player.presentations, player.isPlaying, player.isBuffering, player.duration, player.lastSeek,
-                player.playbackSpeed, player.lyrics, player.lyricsPick, self.settings.value.lyricsOnLockScreen
+                player.playbackSpeed, player.lyrics, player.lyricsPick, self.settings.value.lyricsOnLockScreen, self.settings.value.playerLiveActivity
             )
         }
         for await _ in changes {

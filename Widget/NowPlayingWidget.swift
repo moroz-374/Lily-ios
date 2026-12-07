@@ -10,7 +10,7 @@ struct NowPlayingWidget: Widget {
         }
         .configurationDisplayName("Now Playing")
         .description("The song playing in Lily, with its controls.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
 
@@ -53,10 +53,17 @@ struct NowPlayingView: View {
 
     var body: some View {
         content.containerBackground(.fill.tertiary, for: .widget)
+            .widgetURL(LyricActivity.playerURL)
     }
 
     @ViewBuilder private var content: some View {
-        if let song = entry.song {
+        if family == .accessoryRectangular {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(entry.song?.title ?? "Lily", systemImage: "music.note").font(.headline).lineLimit(1)
+                if let song = entry.song { Text(song.artist).font(.caption).lineLimit(1) } else { Text("Open Lily").font(.caption) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let song = entry.song {
             if family == .systemSmall {
                 VStack(spacing: 0) {
                     HStack(spacing: 10) {

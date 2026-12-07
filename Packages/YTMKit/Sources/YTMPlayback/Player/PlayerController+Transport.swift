@@ -123,6 +123,8 @@ extension PlayerController {
         if !paused, isStopped || (playback.reopen != nil && playback.itemID == nil) {
             // Replayed, as after stopping at the queue's end.
             playback.failures = 0
+            playback.streamRetryAttempts = 0
+            if playback.retryingFailedStream { playback.reopen?.tries = 0 }
             // So a later drop may carry on again, `carryOn` marks its own after this
             playback.carriedOn = nil
             forgetCurrentRefusal()
@@ -206,6 +208,7 @@ extension PlayerController {
         playback.generation += 1
         // A song opened again carries on without a second play.
         if !playback.reopening(track.id) {
+            playback.streamRetryAttempts = 0
             playback.reopen = nil
         } else if recorded {
             playback.playRecorded = playback.generation
@@ -254,7 +257,7 @@ extension PlayerController {
             switch result {
             case .success(let prefetched): load(track, prefetched)
             // Still offline.
-            case .failure where playback.reopening(track.id): connectionLost()
+            case .failure where playback.reopening(track.id) && !playback.retryingFailedStream: connectionLost()
             case .failure(let error): playbackFailed(track.title, sentence(for: error))
             }
         }
@@ -290,8 +293,8 @@ extension PlayerController {
         Logger.playback.warning("lost the connection")
         // Resolved afresh, as on Windows, which offline fails at once rather than riding out another minute.
         prefetcher.remove(id)
-        if reopen(id, wait: { Self.reopenAfter * $0 }, maxTries: Self.maxReopens, trying: "Lost the connection; trying again",
-                  gaveUp: "Lost the connection. Press play to carry on."), playback.carriedOn != id {
+        if reopen(id, wait: { Self.reopenAfter * $0 }, maxTries: settings.value.streamRetryCount, trying: "Lost the connection; trying again",
+                  gaveUp: "Lost the connection. Press play to carry on."), settings.value.resumeAfterNetworkDrop, playback.carriedOn != id {
             carryOnWhenOnline()
         }
     }
@@ -366,10 +369,30 @@ extension PlayerController {
             restartCurrent()
             return
         }
-        playback.failures += 1
-        // Offline, YouTube Music skips songs with no copy on the phone without a word, through the whole queue.
+        // Retry this track without counting each attempt as a different failed song.
         let offline = downloads.online == false
+        let retries = settings.value.streamRetryCount
+        if settings.value.retryStreamErrors, !offline, isPlaying, let id = queue.current?.id,
+           playback.streamRetryAttempts < retries, (playback.reopen?.tries ?? 0) < retries {
+            playback.streamRetryAttempts += 1
+            playback.retryingFailedStream = true
+            dropQueuedNext()
+            _ = reopen(id, wait: { Self.reopenAfter * $0 }, maxTries: retries,
+                       trying: "Retrying the current track", gaveUp: "Lost the connection. Press play to carry on.")
+            // Invalidate the failed item's events and prevent the queued song taking over while waiting.
+            if !isStopped { audio.stop(keepingOutput: true) }
+            return
+        }
+        playback.failures += 1
         if !offline { say(String(localized: "Couldn't play “\(title)”: \(message)")) }
+        if !settings.value.skipFailedStreams {
+            if let id = queue.current?.id, playback.started {
+                _ = playback.reopenTry(id, position: currentTime)
+            }
+            stop()
+            if offline { say(String(localized: "Lost the connection. Press play to carry on.")) }
+            return
+        }
         if playback.failures < (offline ? queue.count : Self.maxConsecutiveFailures), queue.peekNext(repeat: repeatMode) != nil {
             next(user: true)
         } else {

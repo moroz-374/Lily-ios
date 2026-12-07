@@ -47,6 +47,11 @@ struct AppearanceSettings: View {
                 detail: "The line being sung, on the Lock Screen and in the Dynamic Island. Starts as you play a song in Lily, and loads lyrics outside Low Data Mode.",
                 isOn: $settings.value.lyricsOnLockScreen
             )
+            ToggleRow(
+                label: "Player Live Activity",
+                detail: "Shows separate playback controls on the Lock Screen and in the Dynamic Island.",
+                isOn: $settings.value.playerLiveActivity
+            )
             if app.hasHinge {
                 ToggleRow(
                     label: "Fold to scrub",
@@ -54,6 +59,14 @@ struct AppearanceSettings: View {
                     isOn: $settings.value.foldToScrub
                 )
             }
+        }
+        SettingSection(title: "Speed dial") {
+            numberRow("Columns", values: Array(2...5), selection: $settings.value.speedDialColumns)
+            numberRow("Rows per page", values: Array(1...4), selection: $settings.value.speedDialRows)
+            numberRow("Card limit", values: [0, 6, 9, 12, 18, 24, 36, 48, 60], selection: $settings.value.speedDialItemLimit)
+            numberRow("Page limit", values: Array(0...6), selection: $settings.value.speedDialPageLimit)
+            ToggleRow(label: "Only tracks", isOn: $settings.value.speedDialTracksOnly)
+            ToggleRow(label: "Random play tile", isOn: $settings.value.speedDialRandomTile)
         }
         SettingSection(title: "Browsing") {
             swipeRow("Swipe right on a song", detail: "Not from the screen's edge, which goes back.", $settings.value.swipeRight)
@@ -71,6 +84,15 @@ struct AppearanceSettings: View {
                 detail: "Takes shows and episodes off Home, Library and search. History and Replay keep what you've played.",
                 isOn: $settings.value.hidesPodcasts
             )
+        }
+    }
+
+    private func numberRow(_ label: LocalizedStringResource, values: [Int], selection: Binding<Int>) -> some View {
+        SettingRow(label: label) {
+            ChoiceMenu(label: label, choices: values.map { value in
+                let title: LocalizedStringResource = value == 0 ? "No limit" : "\(value)"
+                return (value, title)
+            }, selection: selection)
         }
     }
 

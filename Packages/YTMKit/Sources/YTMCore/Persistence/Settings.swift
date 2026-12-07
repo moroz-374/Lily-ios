@@ -86,6 +86,18 @@ public struct Settings: Codable, Equatable, Sendable {
     public var lyricsRomanisation = false
     /// The line being sung as a Live Activity on the lock screen and in the Dynamic Island
     public var lyricsOnLockScreen = false
+    public var playerLiveActivity = false
+    public var speedDialColumns = 3
+    public var speedDialRows = 3
+    /// Zero means all available cards/pages.
+    public var speedDialItemLimit = 0
+    public var speedDialPageLimit = 0
+    public var speedDialTracksOnly = false
+    public var speedDialRandomTile = true
+    public var streamRetryCount = 3
+    public var retryStreamErrors = false
+    public var skipFailedStreams = true
+    public var resumeAfterNetworkDrop = true
     /// The account has been served Premium formats, so songs without them (music videos) never mark it as not Premium.
     public var premiumAccount = false
     /// The account was taken as without Premium: songs start on the free stream while a background check confirms it.
@@ -349,6 +361,17 @@ public struct Settings: Codable, Equatable, Sendable {
         }
         file.read(&lyricsRomanisation, .lyricsRomanisation)
         file.read(&lyricsOnLockScreen, .lyricsOnLockScreen)
+        file.read(&playerLiveActivity, .playerLiveActivity)
+        file.read(&speedDialColumns, .speedDialColumns) { (2...5).contains($0) }
+        file.read(&speedDialRows, .speedDialRows) { (1...4).contains($0) }
+        file.read(&speedDialItemLimit, .speedDialItemLimit) { [0, 6, 9, 12, 18, 24, 36, 48, 60].contains($0) }
+        file.read(&speedDialPageLimit, .speedDialPageLimit) { (0...6).contains($0) }
+        file.read(&speedDialTracksOnly, .speedDialTracksOnly)
+        file.read(&speedDialRandomTile, .speedDialRandomTile)
+        file.read(&streamRetryCount, .streamRetryCount) { (0...5).contains($0) }
+        file.read(&retryStreamErrors, .retryStreamErrors)
+        file.read(&skipFailedStreams, .skipFailedStreams)
+        file.read(&resumeAfterNetworkDrop, .resumeAfterNetworkDrop)
         file.read(&premiumAccount, .premiumAccount)
         file.read(&noPremium, .noPremium)
         file.read(&downloadQuality, .downloadQuality)

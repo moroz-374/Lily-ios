@@ -11,6 +11,8 @@ struct PlaybackState {
     var stalled = false
     var duration = 0.0
     var failures = 0
+    var retryingFailedStream = false
+    var streamRetryAttempts = 0
     /// When the song was asked for, to time the first sound.
     var requestedAt: ContinuousClock.Instant?
     var currentPremium = false
@@ -31,7 +33,12 @@ struct PlaybackState {
     var heldPosition = 0.0
     /// A song whose connection dropped or output was refused, and its reopen tries
     var reopen: (id: String, tries: Int)? {
-        didSet { if reopen == nil { carriedOn = nil } }
+        didSet {
+            if reopen == nil {
+                carriedOn = nil
+                retryingFailedStream = false
+            }
+        }
     }
     /// Carried on by itself as the network returned, once until it sounds or Play is pressed
     var carriedOn: String?
