@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
 
-/// The Live Activity showing the line being sung, updated by the app once a line
+/// The Live Activity for synced lyrics and the shortcut into Now Playing
 nonisolated struct LyricActivity: ActivityAttributes {
     static let playerURL = URL(string: "lily-custom-player://now-playing")
 
@@ -10,12 +10,15 @@ nonisolated struct LyricActivity: ActivityAttributes {
         var artist: String
         /// Nil before the first line, in a break, or without timed lyrics
         var line: String?
-        // Optional additions keep existing activities decodable after an update.
+        // Optional fields keep activities from earlier versions decodable.
+        var showsLyrics: Bool? = nil
+        var showsLockScreenShortcut: Bool? = nil
+        var showsIslandShortcut: Bool? = nil
+        // The 1.0.8 switch enabled a player on both surfaces.
         var showsControls: Bool? = nil
-        var isPlaying: Bool? = nil
-        var isBuffering: Bool? = nil
-        var start: Date? = nil
-        var end: Date? = nil
-        var paused: Date? = nil
+
+        var lyricsEnabled: Bool { showsLyrics ?? (line != nil || showsControls != true) }
+        var lockScreenShortcut: Bool { showsLockScreenShortcut ?? (showsControls == true) }
+        var islandShortcut: Bool { showsIslandShortcut ?? (showsControls == true) }
     }
 }

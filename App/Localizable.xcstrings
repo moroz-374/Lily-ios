@@ -51,22 +51,62 @@
         }
       }
     },
-    "Player Live Activity" : {
+    "Open Lily on the Lock Screen" : {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Плеер Live Activity"
+            "value": "Открывать Lily с экрана блокировки"
           }
         }
       }
     },
-    "Shows separate playback controls on the Lock Screen and in the Dynamic Island." : {
+    "Open Lily in Dynamic Island" : {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отдельный плеер на экране блокировки и в Dynamic Island."
+            "value": "Открывать Lily из Dynamic Island"
+          }
+        }
+      }
+    },
+    "Adds a compact shortcut to Now Playing." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет компактную кнопку перехода к текущему треку."
+          }
+        }
+      }
+    },
+    "Adds a shortcut to Now Playing in Dynamic Island." : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет значок перехода к текущему треку в Dynamic Island."
+          }
+        }
+      }
+    },
+    "Track menu" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Меню трека"
+          }
+        }
+      }
+    },
+    "Queue shortcuts" : {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крупные кнопки очереди"
           }
         }
       }

@@ -42,10 +42,12 @@ struct TrackRow: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("More options")
+                .menuOrder(.fixed)
                 .padding(.trailing, Metrics.rowPadding + (track.duration == nil ? 0 : Metrics.rowDuration))
             }
             .modifier(TrackSwipe(track: track))
             .contextMenu { TrackMenu(track: track) }
+            .menuOrder(.fixed)
     }
 }
 

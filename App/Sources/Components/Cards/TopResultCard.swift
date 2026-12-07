@@ -38,6 +38,7 @@ struct TopResultCard: View {
                 .padding(20)
         }
         .contextMenu { CardMenu(card: card) }
+        .menuOrder(card.track == nil ? .automatic : .fixed)
         .padding(.horizontal, Metrics.pagePadding)
         .padding(.top, 12)
     }

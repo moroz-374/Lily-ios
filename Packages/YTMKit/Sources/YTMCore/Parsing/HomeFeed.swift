@@ -29,8 +29,6 @@ enum HomeFeed {
     /// own picks, so they never lead it.
     static let recentPlays = 5
     static let recentEvery = 3
-    /// Plays that make Speed dial when the feed has none: a first page beside the die.
-    static let recentShelf = 8
     private static let shelfKinds: Set<String> = [
         "musicCarouselShelfRenderer", "musicImmersiveCarouselShelfRenderer", "musicShelfRenderer", "gridRenderer",
     ]
@@ -150,26 +148,38 @@ enum HomeFeed {
         return release(&held, after: [], done: true)
     }
 
-    /// Mixes up to `recentPlays` of `recent` into Speed dial, keeping its length, skipping ones it has, which stay
-    /// where they are; with no Speed dial, makes one of `recentShelf`.
-    static func addingRecent(_ sections: [Section], recent: [Track]) -> [Section] {
+    /// Keeps the feed's Speed dial, interleaves recent plays, then adds more local and account songs in source order.
+    static func addingRecent(_ sections: [Section], recent: [Track], additional: [Track] = []) -> [Section] {
         var sections = sections
-        guard let index = sections.firstIndex(where: { if case .cards(let s) = $0 { s.layout == .speedDial } else { false } }),
-              case .cards(var shelf) = sections[index]
-        else {
-            let cards = recent.prefix(recentShelf).map(Card.init(song:))
-            if !cards.isEmpty { sections.insert(.cards(CardSection(title: speedDialTitle, cards: cards, layout: .speedDial)), at: 0) }
-            return sections
+        let index = sections.firstIndex { if case .cards(let s) = $0 { s.layout == .speedDial } else { false } }
+        var shelf = CardSection(title: speedDialTitle, cards: [], layout: .speedDial)
+        if let index, case .cards(let existing) = sections[index] { shelf = existing }
+
+        var seenTracks: Set<String> = []
+        shelf.cards.removeAll { card in
+            guard let track = card.track else { return false }
+            return !seenTracks.insert(track.id).inserted
         }
-        let count = shelf.cards.count
-        let picked = Set(shelf.cards.map(\.id))
-        let slots = stride(from: recentEvery, to: count, by: recentEvery + 1).prefix(recentPlays)
-        let fresh = Array(zip(slots, recent.lazy.filter { !picked.contains($0.id) }))
-        guard !fresh.isEmpty else { return sections }
-        // In ascending order, each lands at its final index; YouTube's last picks drop off.
-        for (slot, track) in fresh { shelf.cards.insert(Card(song: track), at: slot) }
-        shelf.cards.removeLast(fresh.count)
-        sections[index] = .cards(shelf)
+        let fresh = recent.filter { seenTracks.insert($0.id).inserted }
+        let slots = stride(from: recentEvery, to: shelf.cards.count, by: recentEvery + 1).prefix(recentPlays)
+        for (slot, track) in zip(slots, fresh) { shelf.cards.insert(Card(song: track), at: slot) }
+        shelf.cards += fresh.dropFirst(slots.count).map(Card.init(song:))
+
+        for (offset, section) in sections.enumerated() where offset != index {
+            let tracks: [Track]
+            switch section {
+            case .tracks(let list): tracks = list.tracks
+            case .cards(let list): tracks = list.cards.compactMap(\.track)
+            }
+            shelf.cards += tracks.filter { !$0.isEpisode && seenTracks.insert($0.id).inserted }.map(Card.init(song:))
+        }
+        shelf.cards += additional.filter { seenTracks.insert($0.id).inserted }.map(Card.init(song:))
+
+        if let index {
+            sections[index] = .cards(shelf)
+        } else if !shelf.cards.isEmpty {
+            sections.insert(.cards(shelf), at: 0)
+        }
         return sections
     }
 
@@ -189,7 +199,8 @@ enum HomeFeed {
 extension Page {
     /// Applied as Home shows rather than as it loads, so a Home from the cache or the disk has what played since too,
     /// and repeats no list's songs.
-    public func withRecentPlays(_ recent: [Track]) -> Page {
-        Page(header: header, sections: HomeFeed.addingRecent(HomeFeed.withoutRepeats(sections), recent: recent), more: more)
+    public func withRecentPlays(_ recent: [Track], additional: [Track] = []) -> Page {
+        let shown = HomeFeed.addingRecent(HomeFeed.withoutRepeats(sections), recent: recent, additional: additional)
+        return Page(header: header, sections: shown, more: more)
     }
 }

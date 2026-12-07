@@ -36,6 +36,7 @@ struct CardView: View {
         }
         .buttonStyle(PressScale(scale: 0.97))
         .contextMenu { CardMenu(card: card) }
+        .menuOrder(card.track == nil ? .automatic : .fixed)
     }
 }
 
@@ -59,6 +60,7 @@ struct CardRow: View {
         }
         .buttonStyle(RowPress())
         .contextMenu { CardMenu(card: card) }
+        .menuOrder(card.track == nil ? .automatic : .fixed)
     }
 }
 

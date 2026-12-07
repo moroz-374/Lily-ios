@@ -148,7 +148,7 @@ struct UpNextPanel: View, Equatable {
             TrackDownloadItem(track: entry.item)
             LinkItems(link: entry.item.link, title: entry.item.title)
             if let artist = entry.item.artists.first { BlockItem(artist: artist) }
-            TrackLibraryMenu(track: entry.item)
+            Section { TrackLibraryMenu(track: entry.item) }
         }
     }
 

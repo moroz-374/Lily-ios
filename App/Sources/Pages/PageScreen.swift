@@ -31,6 +31,24 @@ private struct PageBody: View {
         let foreground: Bool
     }
 
+    private struct SpeedDialRequest: Hashable {
+        let account: Int
+        let feedStep: Int
+        let target: Int
+        let tracksOnly: Bool
+        let hidesExplicit: Bool
+    }
+
+    private var speedDialRequest: SpeedDialRequest? {
+        guard route == .home, model.page != nil, model.page?.more == nil,
+              scenePhase != .background, app.player.downloads.online != false else { return nil }
+        let settings = app.settings.value
+        return SpeedDialRequest(
+            account: app.accountGeneration, feedStep: model.step, target: settings.speedDialFetchTarget,
+            tracksOnly: settings.speedDialTracksOnly, hidesExplicit: app.hidesExplicit
+        )
+    }
+
     init(route: Route, app: AppModel) {
         self.route = route
         _model = State(initialValue: PageModel(route: route, app: app))
@@ -55,6 +73,10 @@ private struct PageBody: View {
     var body: some View {
         // Split up, as one chain is too long for the type checker
         loaded
+            .task(id: speedDialRequest) {
+                guard speedDialRequest != nil else { return }
+                await model.expandSpeedDial(in: app)
+            }
             .onChange(of: app.hidesExplicit) { model.rearrange(in: app) }
             .onChange(of: route.losesPodcasts && app.hidesPodcasts) { model.rearrange(in: app) }
             .onChange(of: oldestFirst) { model.rearrange(in: app) }

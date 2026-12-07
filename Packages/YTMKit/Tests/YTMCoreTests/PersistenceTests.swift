@@ -11,14 +11,30 @@ import Testing
     }
 
     @Test func customSettingsArePersistedAndValidated() throws {
-        let read = try settings(#"{"speedDialColumns": 4, "speedDialRows": 2, "speedDialItemLimit": 24, "speedDialPageLimit": 2, "speedDialTracksOnly": true, "speedDialRandomTile": false, "playerLiveActivity": true, "streamRetryCount": 5, "retryStreamErrors": true, "skipFailedStreams": false, "resumeAfterNetworkDrop": false}"#)
+        let read = try settings(#"{"speedDialColumns": 4, "speedDialRows": 2, "speedDialItemLimit": 240, "speedDialPageLimit": 12, "speedDialTracksOnly": true, "speedDialRandomTile": false, "playerShortcutOnLockScreen": true, "playerShortcutInDynamicIsland": false, "streamRetryCount": 5, "retryStreamErrors": true, "skipFailedStreams": false, "resumeAfterNetworkDrop": false}"#)
         #expect(read.speedDialColumns == 4 && read.speedDialRows == 2)
-        #expect(read.speedDialItemLimit == 24 && read.speedDialPageLimit == 2)
-        #expect(read.speedDialTracksOnly && !read.speedDialRandomTile && read.playerLiveActivity)
+        #expect(read.speedDialItemLimit == 240 && read.speedDialPageLimit == 12)
+        #expect(read.speedDialTracksOnly && !read.speedDialRandomTile)
+        #expect(read.playerShortcutOnLockScreen && !read.playerShortcutInDynamicIsland)
         #expect(read.streamRetryCount == 5 && read.retryStreamErrors && !read.skipFailedStreams && !read.resumeAfterNetworkDrop)
         #expect(try roundTripped(read) == read)
         let invalid = try settings(#"{"speedDialColumns": 0, "speedDialRows": 100, "speedDialItemLimit": -1, "speedDialPageLimit": 99, "streamRetryCount": -1}"#)
         #expect(invalid == Settings())
+    }
+
+    @Test func legacyLiveActivityEnablesBothShortcutsUnlessOverridden() throws {
+        let legacy = try settings(#"{"playerLiveActivity": true}"#)
+        #expect(legacy.playerShortcutOnLockScreen && legacy.playerShortcutInDynamicIsland)
+        let split = try settings(#"{"playerLiveActivity": true, "playerShortcutOnLockScreen": false}"#)
+        #expect(!split.playerShortcutOnLockScreen && split.playerShortcutInDynamicIsland)
+        #expect(try roundTripped(split) == split)
+    }
+
+    @Test func trackMenuKeepsKnownActionsWhenAnotherVersionAddsOne() throws {
+        let read = try settings(#"{"hiddenTrackMenuActions": ["playNext", "aFutureAction", "goToArtist"], "showsTrackMenuQueueShortcuts": false}"#)
+        #expect(read.hiddenTrackMenuActions == [.playNext, .goToArtist])
+        #expect(!read.showsTrackMenuQueueShortcuts)
+        #expect(try roundTripped(read) == read)
     }
 
     @Test func onlyAnOfferedPlayDelayIsKept() throws {

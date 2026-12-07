@@ -39,6 +39,42 @@ extension YTMusic {
         return try? await publicHome()
     }
 
+    /// Additional Speed dial tracks when the displayed feed and local listening history leave empty pages.
+    @concurrent
+    public func speedDialTracks(upTo count: Int, excluding ids: Set<String>, hidesExplicit: Bool) async throws -> [Track] {
+        guard count > 0 else { return [] }
+        var seen = ids
+        var tracks: [Track] = []
+        func take(_ batch: [Track]) {
+            for track in batch where !track.isEpisode && (!hidesExplicit || !track.isExplicit) {
+                guard tracks.count < count else { break }
+                if seen.insert(track.id).inserted { tracks.append(track) }
+            }
+        }
+
+        if await auth.isSignedIn {
+            if let history = try? await historyPage(), case .tracks(let list)? = history.sections.first {
+                take(list.tracks)
+            }
+            try Task.checkCancellation()
+            if tracks.count < count, var library = try? await libraryListPage(.librarySongs, [:]) {
+                var tokens: Set<String> = []
+                while case .tracks(let list)? = library.sections.first {
+                    take(list.tracks)
+                    guard tracks.count < count, tokens.count < 8, case .tracks(let token, _, _)? = library.more,
+                          tokens.insert(token).inserted, let next = try? await loadMore(library) else { break }
+                    library = next
+                }
+            }
+        }
+        try Task.checkCancellation()
+        if tracks.count < count, let charts = try? await charts() {
+            take(await trendingTracks(charts, limit: count + ids.count, maxBatches: 4))
+        }
+        try Task.checkCancellation()
+        return tracks
+    }
+
     /// The next page; after the first, the next `HomeFeed.atOnce` together, their tokens made from the first's.
     @concurrent
     func homeShelves(token: String, pagesLeft: Int) async throws -> HomeFeed.Pages {
@@ -144,7 +180,7 @@ extension YTMusic {
         async let albums = newAlbums()
         async let genres = genreChips()
         let charts = try await charts()
-        let trending = await trendingTracks(charts)
+        let trending = await trendingTracks(charts, limit: Self.trendingLimit)
         let sections: [Section?] = [
             .tracks(String(localized: "Trending"), Array(trending.prefix(Self.trendingLimit)), mode: .section),
             .cards(String(localized: "New releases"), Array(await albums.prefix(Self.shelfLimit)), layout: .carousel),
@@ -155,9 +191,9 @@ extension YTMusic {
     }
 
     /// From the trending playlist, as the chart lists come empty; none should it fail.
-    private func trendingTracks(_ charts: Charts) async -> [Track] {
+    private func trendingTracks(_ charts: Charts, limit: Int, maxBatches: Int = .max) async -> [Track] {
         guard let id = charts.trendingPlaylistId else { return charts.trendingTracks }
-        return (try? await playlistTracks(id, limit: Self.trendingLimit, asOwner: false)) ?? []
+        return (try? await playlistTracks(id, limit: limit, asOwner: false, maxBatches: maxBatches)) ?? charts.trendingTracks
     }
 
     private func genreChips() async -> Section? {

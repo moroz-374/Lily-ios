@@ -145,18 +145,21 @@ struct TrackDownloadButton: View {
 /// Remove download is left out while a downloaded album or playlist still holds the song.
 struct TrackDownloadItem: View {
     let track: Track
+    var hiddenActions: Set<TrackMenuAction> = []
 
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let (downloads, files) = (app.player.downloads, app.player.files)
-        if files.has(track.id) {
+        if !hiddenActions.contains(.removeFile), files.has(track.id) {
             Button("Remove file", role: .destructive) { files.remove(track.id) }
         }
         // A file playing stands in for a download, one wanted all the same can still be removed
         if downloads.offersDownload(track.id) {
-            Button("Download") { downloads.download(track) }
-        } else if downloads.canRemove(track.id) {
+            if !hiddenActions.contains(.download) {
+                Button("Download") { downloads.download(track) }
+            }
+        } else if !hiddenActions.contains(.removeDownload), downloads.canRemove(track.id) {
             Button("Remove download", role: .destructive) { downloads.remove(track) }
         }
     }
@@ -164,12 +167,13 @@ struct TrackDownloadItem: View {
 
 struct CardDownloadItem: View {
     let card: Card
+    var hiddenActions: Set<TrackMenuAction> = []
 
     @Environment(AppModel.self) private var app
 
     var body: some View {
         if let track = card.track {
-            TrackDownloadItem(track: track)
+            TrackDownloadItem(track: track, hiddenActions: hiddenActions)
         } else if let route = card.route, Downloads.isDownloadable(route) {
             let downloads = app.player.downloads
             if downloads.state(of: route) == .none {

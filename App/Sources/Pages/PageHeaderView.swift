@@ -51,6 +51,7 @@ struct PageHeaderView: View {
                     Button { app.activate(topResult, displayScale: displayScale) } label: { banner.contentShape(Rectangle()) }
                         .buttonStyle(.plain)
                         .contextMenu { CardMenu(card: topResult) }
+                        .menuOrder(topResult.track == nil ? .automatic : .fixed)
                 } else {
                     banner
                 }

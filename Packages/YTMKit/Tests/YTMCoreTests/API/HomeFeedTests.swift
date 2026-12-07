@@ -145,7 +145,8 @@ private func carousel(_ title: String, _ items: [String]) -> String {
     }
 
     private func dial(_ ids: [String]) -> Section {
-        shelf(HomeFeed.speedDialTitle, ids, layout: .speedDial)
+        let cards = ids.map { Card(song: Track(id: $0, title: $0)) }
+        return .cards(CardSection(title: HomeFeed.speedDialTitle, cards: cards, layout: .speedDial))
     }
 
     private func songs(_ title: String, _ ids: [String]) -> Section {
@@ -318,18 +319,18 @@ private func carousel(_ title: String, _ items: [String]) -> String {
         let played = ["c", "x", "y", "z"].map { Track(id: $0, title: $0) }
         let sections = HomeFeed.addingRecent([dial(["a", "b", "c", "d", "e", "f", "g"]), shelf("Mixed for you", ["m"])], recent: played)
         #expect(
-            ids(sections[0]) == ["a", "b", "c", "x", "d", "e", "f"],
-            "YouTube's lead, one recent play after every three, c left where it was, length kept"
+            ids(sections[0]) == ["a", "b", "c", "x", "d", "e", "f", "g", "y", "z"],
+            "YouTube's lead stays, one recent play is interleaved and the rest extend the dial"
         )
         #expect(ids(sections[1]) == ["m"])
 
         let five = ["r1", "r2", "r3", "r4", "r5"].map { Track(id: $0, title: $0) }
         let shown = ids(HomeFeed.addingRecent([dial((0..<19).map { String($0) })], recent: five)[0])
-        #expect(shown.count == 19)
-        #expect(shown.indices.filter { shown[$0].hasPrefix("r") } == [3, 7, 11, 15], "as many as fit, never first")
+        #expect(shown.count == 24)
+        #expect(shown.indices.filter { shown[$0].hasPrefix("r") } == [3, 7, 11, 15, 23], "as many as fit, then the rest at the end")
         let six = (1...6).map { Track(id: "r\($0)", title: "") }
         let long = ids(HomeFeed.addingRecent([dial((0..<24).map { String($0) })], recent: six)[0])
-        #expect(long.indices.filter { long[$0].hasPrefix("r") } == [3, 7, 11, 15, 19], "at most five")
+        #expect(long.indices.filter { long[$0].hasPrefix("r") } == [3, 7, 11, 15, 19, 29], "at most five interleaved")
 
         let made = HomeFeed.addingRecent([shelf("Quick picks", ["q"])], recent: recent)
         #expect(made.map(\.title) == [HomeFeed.speedDialTitle, "Quick picks"], "made when the feed has none")
@@ -345,8 +346,23 @@ private func carousel(_ title: String, _ items: [String]) -> String {
         #expect(ids(none[0]) == ["a"], "unchanged with nothing played")
 
         let many = (0..<15).map { Track(id: "p\($0)", title: "") }
-        #expect(ids(HomeFeed.addingRecent([dial(["a"])], recent: many)[0]) == ["a"], "no slot within one pick")
-        #expect(ids(HomeFeed.addingRecent([], recent: many)[0]).count == HomeFeed.recentShelf)
+        #expect(ids(HomeFeed.addingRecent([dial(["a"])], recent: many)[0]) == ["a"] + many.map(\.id))
+        #expect(ids(HomeFeed.addingRecent([], recent: many)[0]).count == many.count)
+    }
+
+    @Test func speedDialCanFillManyPagesWithoutDuplicates() {
+        let original = (1...18).map { "s\($0)" }
+        let home = (18...28).map { "s\($0)" }
+        let extra = (28...120).map { Track(id: "s\($0)", title: "Song \($0)") }
+        let recent = [Track(id: "s18", title: "Already shown")]
+        let list = songs("Song mixes", home)
+        let extended = HomeFeed.addingRecent([dial(original), list], recent: recent, additional: extra)
+        #expect(ids(extended[0]) == (1...120).map { "s\($0)" })
+        #expect(extended[1] == list)
+
+        let signedOut = HomeFeed.addingRecent([list], recent: [])
+        #expect(signedOut.count == 2)
+        #expect(ids(signedOut[0]) == home)
     }
 
     @Test func dropsAListRepeatingAnEarlierOne() {

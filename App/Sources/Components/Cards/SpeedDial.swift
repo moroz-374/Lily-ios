@@ -63,8 +63,10 @@ struct SpeedDial: View {
             }
         }
         .padding(.bottom, 8)
-        // A fresh feed starts from its first page, as the page itself starts from the top.
-        .onChange(of: cards) { page = 0 }
+        // More tracks can arrive while someone is paging through the dial.
+        .onChange(of: cards) { old, new in
+            if !new.starts(with: old) { page = 0 }
+        }
         .onChange(of: columns) { page = 0 }
         .onChange(of: rowCount) { page = 0 }
         .onChange(of: settings.speedDialItemLimit) { page = 0 }
@@ -99,6 +101,14 @@ struct SpeedDial: View {
 
     private static func rows(_ count: Int, columns: Int) -> Int {
         (count + columns - 1) / columns
+    }
+}
+
+extension Settings {
+    /// When both display limits are unlimited, cap the extra network fetch to a useful set of pages.
+    var speedDialFetchTarget: Int {
+        let pageCapacity = speedDialPageLimit * speedDialColumns * speedDialRows
+        return [speedDialItemLimit, pageCapacity].filter { $0 > 0 }.min() ?? 120
     }
 }
 
@@ -157,6 +167,7 @@ private struct SpeedDialTile: View {
         // The subtitle the tile has no room for says what it is, as a card's does.
         .accessibilityLabel(card.subtitle.isEmpty ? card.title : "\(card.title), \(card.subtitle)")
         .contextMenu { CardMenu(card: card) }
+        .menuOrder(card.track == nil ? .automatic : .fixed)
     }
 }
 
@@ -203,11 +214,19 @@ private struct PageDots: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(0..<count, id: \.self) { index in
-                Circle()
-                    .fill(index == current ? theme.text : theme.textDim)
-                    .frame(width: 8, height: 8)
+        Group {
+            if count > 8 {
+                Text("Page \(current + 1) of \(count)")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(theme.textDim)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(0..<count, id: \.self) { index in
+                        Circle()
+                            .fill(index == current ? theme.text : theme.textDim)
+                            .frame(width: 8, height: 8)
+                    }
+                }
             }
         }
         .animation(Theme.normal, value: current)

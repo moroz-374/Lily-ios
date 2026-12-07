@@ -48,9 +48,14 @@ struct AppearanceSettings: View {
                 isOn: $settings.value.lyricsOnLockScreen
             )
             ToggleRow(
-                label: "Player Live Activity",
-                detail: "Shows separate playback controls on the Lock Screen and in the Dynamic Island.",
-                isOn: $settings.value.playerLiveActivity
+                label: "Open Lily on the Lock Screen",
+                detail: "Adds a compact shortcut to Now Playing.",
+                isOn: $settings.value.playerShortcutOnLockScreen
+            )
+            ToggleRow(
+                label: "Open Lily in Dynamic Island",
+                detail: "Adds a shortcut to Now Playing in Dynamic Island.",
+                isOn: $settings.value.playerShortcutInDynamicIsland
             )
             if app.hasHinge {
                 ToggleRow(
@@ -63,10 +68,25 @@ struct AppearanceSettings: View {
         SettingSection(title: "Speed dial") {
             numberRow("Columns", values: Array(2...5), selection: $settings.value.speedDialColumns)
             numberRow("Rows per page", values: Array(1...4), selection: $settings.value.speedDialRows)
-            numberRow("Card limit", values: [0, 6, 9, 12, 18, 24, 36, 48, 60], selection: $settings.value.speedDialItemLimit)
-            numberRow("Page limit", values: Array(0...6), selection: $settings.value.speedDialPageLimit)
+            numberRow("Card limit", values: Settings.speedDialCardLimits, selection: $settings.value.speedDialItemLimit)
+            numberRow("Page limit", values: Array(Settings.speedDialPageLimits), selection: $settings.value.speedDialPageLimit)
             ToggleRow(label: "Only tracks", isOn: $settings.value.speedDialTracksOnly)
             ToggleRow(label: "Random play tile", isOn: $settings.value.speedDialRandomTile)
+        }
+        SettingSection(title: "Track menu") {
+            ToggleRow(label: "Queue shortcuts", isOn: $settings.value.showsTrackMenuQueueShortcuts)
+            ForEach(TrackMenuAction.allCases, id: \.self) { action in
+                ToggleRow(label: action.settingLabel, isOn: Binding(
+                    get: { !settings.value.hiddenTrackMenuActions.contains(action) },
+                    set: { shown in
+                        if shown {
+                            settings.value.hiddenTrackMenuActions.remove(action)
+                        } else {
+                            settings.value.hiddenTrackMenuActions.insert(action)
+                        }
+                    }
+                ))
+            }
         }
         SettingSection(title: "Browsing") {
             swipeRow("Swipe right on a song", detail: "Not from the screen's edge, which goes back.", $settings.value.swipeRight)

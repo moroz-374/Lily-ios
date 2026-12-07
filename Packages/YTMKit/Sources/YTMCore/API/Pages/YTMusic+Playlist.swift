@@ -9,12 +9,13 @@ extension YTMusic {
     }
 
     /// A batch that fails ends the list with what arrived, unless `whole`, when it throws instead.
-    func playlistTracks(_ id: String, limit: Int, asOwner: Bool, whole: Bool = false) async throws -> [Track] {
+    func playlistTracks(_ id: String, limit: Int, asOwner: Bool, whole: Bool = false, maxBatches: Int = .max) async throws -> [Track] {
         let shelf = Renderers.trackShelf(in: try await playlistResponse(id, asOwner: asOwner))
         var seen = Set<String>()
         var (tracks, fetched) = Renderers.playlistRows(shelf["contents"].array, seen: &seen)
         var token = Renderers.continuation(shelf)
-        while let current = token, fetched < limit {
+        var asked: Set<String> = []
+        while let current = token, fetched < limit, asked.count < maxBatches, asked.insert(current).inserted {
             guard let batch = try await playlistBatch(after: current, asOwner: asOwner, seen: &seen) else {
                 if whole { throw YTMError(.network, String(localized: "The whole playlist couldn't be loaded.")) }
                 break

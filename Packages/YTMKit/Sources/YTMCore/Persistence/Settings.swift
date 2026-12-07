@@ -86,7 +86,12 @@ public struct Settings: Codable, Equatable, Sendable {
     public var lyricsRomanisation = false
     /// The line being sung as a Live Activity on the lock screen and in the Dynamic Island
     public var lyricsOnLockScreen = false
-    public var playerLiveActivity = false
+    public var playerShortcutOnLockScreen = false
+    public var playerShortcutInDynamicIsland = false
+    public var hiddenTrackMenuActions: Set<TrackMenuAction> = []
+    public var showsTrackMenuQueueShortcuts = true
+    public static let speedDialCardLimits = [0, 6, 9, 12, 18, 24, 36, 48, 60, 90, 120, 180, 240]
+    public static let speedDialPageLimits = 0...12
     public var speedDialColumns = 3
     public var speedDialRows = 3
     /// Zero means all available cards/pages.
@@ -361,11 +366,19 @@ public struct Settings: Codable, Equatable, Sendable {
         }
         file.read(&lyricsRomanisation, .lyricsRomanisation)
         file.read(&lyricsOnLockScreen, .lyricsOnLockScreen)
-        file.read(&playerLiveActivity, .playerLiveActivity)
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        legacy.read(&playerShortcutOnLockScreen, .playerLiveActivity)
+        legacy.read(&playerShortcutInDynamicIsland, .playerLiveActivity)
+        file.read(&playerShortcutOnLockScreen, .playerShortcutOnLockScreen)
+        file.read(&playerShortcutInDynamicIsland, .playerShortcutInDynamicIsland)
+        if let actions: [TrackMenuAction] = file.readEach(.hiddenTrackMenuActions) {
+            hiddenTrackMenuActions = Set(actions)
+        }
+        file.read(&showsTrackMenuQueueShortcuts, .showsTrackMenuQueueShortcuts)
         file.read(&speedDialColumns, .speedDialColumns) { (2...5).contains($0) }
         file.read(&speedDialRows, .speedDialRows) { (1...4).contains($0) }
-        file.read(&speedDialItemLimit, .speedDialItemLimit) { [0, 6, 9, 12, 18, 24, 36, 48, 60].contains($0) }
-        file.read(&speedDialPageLimit, .speedDialPageLimit) { (0...6).contains($0) }
+        file.read(&speedDialItemLimit, .speedDialItemLimit) { Self.speedDialCardLimits.contains($0) }
+        file.read(&speedDialPageLimit, .speedDialPageLimit) { Self.speedDialPageLimits.contains($0) }
         file.read(&speedDialTracksOnly, .speedDialTracksOnly)
         file.read(&speedDialRandomTile, .speedDialRandomTile)
         file.read(&streamRetryCount, .streamRetryCount) { (0...5).contains($0) }
@@ -414,9 +427,14 @@ public struct Settings: Codable, Equatable, Sendable {
         file.read(&swipeLeft, .swipeLeft)
     }
 
+    private enum LegacyKeys: String, CodingKey {
+        case playerLiveActivity
+    }
+
     /// Throws for anything but an object
     static func namesAny(_ decoder: any Decoder) throws -> Bool {
         try !decoder.container(keyedBy: CodingKeys.self).allKeys.isEmpty
+            || !decoder.container(keyedBy: LegacyKeys.self).allKeys.isEmpty
     }
 
     /// Older versions' six bands interpolated in log frequency onto the ten, to the whole dB the sliders step in so

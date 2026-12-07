@@ -28,6 +28,7 @@ final class PageModel {
     /// The page as YouTube sent it, before recent plays join Home's Speed dial, pins lead Library and its lists are
     /// sorted, so further steps, the cache, the saved feed and change checks use YouTube's
     @ObservationIgnored private var source: Page?
+    @ObservationIgnored private var speedDialMore: [Track] = []
     /// The last lists sorted or kept to the artists chosen, so a return doesn't sort thousands of songs again
     @ObservationIgnored private var arranged: (from: Page, by: AnyHashable, page: Page)?
 
@@ -121,6 +122,27 @@ final class PageModel {
         show(step.page.keepingLibraryState(of: self.source), for: app, saved: !step.whole)
     }
 
+    /// Once the Home feed is complete, fill any remaining Speed dial slots in a separate request.
+    func expandSpeedDial(in app: AppModel) async {
+        guard route == .home, app.player.downloads.online != false,
+              shownFor == app.accountGeneration, let page, page.more == nil else { return }
+        let settings = app.settings.value
+        let dial = page.sections.compactMap { section -> CardSection? in
+            guard case .cards(let shelf) = section, shelf.layout == .speedDial else { return nil }
+            return shelf
+        }.first
+        let cards = dial?.cards ?? []
+        let tracks = cards.compactMap(\.track)
+        let missing = settings.speedDialFetchTarget - (settings.speedDialTracksOnly ? tracks.count : cards.count)
+        guard missing > 0 else { return }
+        let generation = generation
+        let account = app.accountGeneration
+        guard let extra = try? await app.api.speedDialTracks(upTo: missing, excluding: Set(tracks.map(\.id)), hidesExplicit: app.hidesExplicit),
+              !Task.isCancelled, isCurrent(generation, account, in: app), !extra.isEmpty else { return }
+        speedDialMore += extra
+        rearrange(in: app)
+    }
+
     /// Shows an edit to the page where the reader is, answering what `change` gave. `cachedAt` is when the cache took
     /// its copy, edited alike, which is then no newer to adopt on a return.
     func edit<R>(in app: AppModel, cachedAt: ContinuousClock.Instant? = nil, _ change: (inout Page) -> R?) -> R? {
@@ -147,6 +169,7 @@ final class PageModel {
                shown.sections != page.sections || shown.header != page.header {
                 replacements += 1
             }
+            if route == .home { speedDialMore = [] }
             show(page, for: app, saved: saved)
         }
         // A saved page stands in, expired, when memory has none
@@ -235,6 +258,7 @@ final class PageModel {
     private func clear() {
         phase = .loading
         source = nil
+        speedDialMore = []
         arranged = nil
         pinned = nil
         shownAt = nil
@@ -260,10 +284,13 @@ final class PageModel {
             let pins = page.pinnedSection(hidesPodcasts ? app.pinned.filter { !$0.isPodcast } : app.pinned)
             if pins != pinned { pinned = pins }
         }
-        if route == .home && app.isSignedIn {
+        if route == .home {
             let hidesExplicit = app.hidesExplicit
-            let heard = app.history.history.heard.filter { !(hidesPodcasts && $0.isEpisode) && !(hidesExplicit && $0.isExplicit) }
-            return page.withRecentPlays(heard)
+            let heard = app.isSignedIn ? app.history.history.heard.filter {
+                !(hidesPodcasts && $0.isEpisode) && !(hidesExplicit && $0.isExplicit)
+            } : []
+            let extra = hidesExplicit ? speedDialMore.filter { !$0.isExplicit } : speedDialMore
+            return page.withRecentPlays(heard, additional: extra)
         }
         if route.listsNewReleases {
             let artists = app.releaseArtists

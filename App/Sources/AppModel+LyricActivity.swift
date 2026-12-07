@@ -28,7 +28,10 @@ extension AppModel {
             if phase == .dismissed { lyricFeed.dismissed = true }
             endLyricActivity()
         }
-        let wanted = settings.value.lyricsOnLockScreen || settings.value.playerLiveActivity
+        let showsLyrics = settings.value.lyricsOnLockScreen
+        let showsLockScreenShortcut = settings.value.playerShortcutOnLockScreen
+        let showsIslandShortcut = settings.value.playerShortcutInDynamicIsland
+        let wanted = showsLyrics || showsLockScreenShortcut || showsIslandShortcut
         if !wanted { lyricFeed.dismissed = false }
         if player.isPlaying { lyricFeed.idle = nil } else if lyricFeed.idle == nil { lyricFeed.idle = .now }
         // Kept through a short pause, as only the foreground can start another
@@ -36,7 +39,7 @@ extension AppModel {
         guard wanted, !lyricFeed.dismissed, let song = widgetShown, ends.map({ $0 > .now }) ?? true else {
             return endLyricActivity()
         }
-        let lyrics: Lyrics? = if settings.value.lyricsOnLockScreen, case .loaded(let found) = player.lyrics, found.isSynced { found } else { nil }
+        let lyrics: Lyrics? = if showsLyrics, case .loaded(let found) = player.lyrics, found.isSynced { found } else { nil }
         let (offset, speed) = (player.lyricsPick.seconds, player.playbackSpeed)
         let timing = song.timing
         // From the widget's span, which already holds a seek the engine's clock hasn't caught up with
@@ -45,8 +48,7 @@ extension AppModel {
         let line = index.flatMap { lyrics?.lines[$0] }.flatMap { Lyrics.isBreak($0) ? nil : $0 }
         let state = LyricActivity.ContentState(
             title: song.title, artist: song.artist, line: line,
-            showsControls: settings.value.playerLiveActivity, isPlaying: song.isPlaying, isBuffering: player.isBuffering,
-            start: timing?.start, end: timing?.end, paused: timing?.paused
+            showsLyrics: showsLyrics, showsLockScreenShortcut: showsLockScreenShortcut, showsIslandShortcut: showsIslandShortcut
         )
         var next: Date?
         if let lyrics, let timing, timing.paused == nil {
@@ -84,7 +86,7 @@ extension AppModel {
             lyricFeed.activity = started
         }
         (lyricFeed.shown, lyricFeed.stale) = (state, stale)
-        if player.feedsLyrics != settings.value.lyricsOnLockScreen { player.feedsLyrics = settings.value.lyricsOnLockScreen }
+        if player.feedsLyrics != showsLyrics { player.feedsLyrics = showsLyrics }
         guard let wake = next ?? ends else { return }
         // A floor, so two lines at one start can't spin
         lyricFeed.tick = Task { [weak self] in
