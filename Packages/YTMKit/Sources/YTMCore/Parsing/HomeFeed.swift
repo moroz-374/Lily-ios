@@ -162,8 +162,9 @@ enum HomeFeed {
         }
         let fresh = recent.filter { seenTracks.insert($0.id).inserted }
         let slots = stride(from: recentEvery, to: shelf.cards.count, by: recentEvery + 1).prefix(recentPlays)
-        for (slot, track) in zip(slots, fresh) { shelf.cards.insert(Card(song: track), at: slot) }
-        shelf.cards += fresh.dropFirst(slots.count).map(Card.init(song:))
+        let interleaved = Array(zip(slots, fresh))
+        for (slot, track) in interleaved { shelf.cards.insert(Card(song: track), at: slot) }
+        shelf.cards += fresh.dropFirst(interleaved.count).map(Card.init(song:))
 
         for (offset, section) in sections.enumerated() where offset != index {
             let tracks: [Track]
